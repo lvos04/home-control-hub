@@ -51,3 +51,17 @@ Alles met PostgreSQL (`make test`, `make e2e`, `.forgejo/scripts/testpostgres.sh
 - Manifest noemt nog `ghcr.io` terwijl releases naar het Forgejo-register gaan.
 - Uitvoer naar Authentik blijft in versie 1 uit; niet "even" inschakelen.
 - Niets op een echte NAS gevalideerd; alleen simulators.
+
+## CI (Forgejo, `.forgejo/workflows/ci.yml`)
+
+- **Snelle set** (elke push, ook `ccr-*` en taakbranches): job `python` (manifest, ruff, mypy, pytest, migraties, OpenAPI-,
+  contract- en Peil-drift, dienst-E2E met simulators, pip-audit).
+- **Zware set** (`statuspagina-ui` met Playwright, `image` met bouw en rooktest): alleen bij `pull_request`, push naar
+  `main` of `hotfix-*`, tags en `workflow_dispatch`. `release.yml` (tags) is ongewijzigd.
+- Padfilter: alleen `.lokaal/**`, `CLAUDE.md` en `docs/**/*.png` starten geen run. Andere docs niet uitsluiten: tests lezen
+  `docs/**/*.md`, `README.md`, `CHANGELOG.md`, `deploy/truenas/*.md`, `docs/openapi`, `EVIDENCE.json` en beide workflowmappen.
+- Concurrency: een nieuwe push of PR-update annuleert de oudere run; nooit op `main`, `hotfix-*`, tags of een handmatige run.
+- **Afvinken:** definitief afvinken op ccr vereist een groene `workflow_dispatch`-run met de volledige set, of de groene PR:
+  `.lokaal/forgejo/ci.sh start home-control-hub ccr-c133d7a0-kuz1cv ci.yml` en daarna
+  `VOLLEDIG=1 .lokaal/forgejo/ci.sh wacht home-control-hub <getoonde tip-sha>`. Nooit `release.yml` dispatchen.
+- **`[skip ci]`** alleen bij commits zonder code- of configwijziging (bijv. alleen `CLAUDE.md`); twijfel = niet gebruiken.
