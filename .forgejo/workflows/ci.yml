@@ -2,12 +2,23 @@ name: ci
 on:
   push:
     branches: ["**"]
+    # Alleen wat geen job, test of scan leest (test_contract_docs leest docs/**/*.md, README en CHANGELOG; twijfel = laten staan).
+    paths-ignore:
+      - ".lokaal/**"
+      - "CLAUDE.md"
+      - "docs/**/*.png"
   pull_request:
+    paths-ignore:
+      - ".lokaal/**"
+      - "CLAUDE.md"
+      - "docs/**/*.png"
+  workflow_dispatch:
 permissions:
   contents: read
+# Een nieuwe push of PR-update annuleert de oudere run; nooit op main, hotfix-*, tags of bij een handmatige run (afvinkroute).
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.sha }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/hotfix-') }}
 defaults:
   run:
     shell: bash
@@ -94,6 +105,8 @@ jobs:
         run: bash .forgejo/scripts/testpostgres.sh stop
 
   statuspagina-ui:
+    # zwaar: alleen op PR, main, hotfix-*, tags en workflow_dispatch
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -138,6 +151,8 @@ jobs:
           retention-days: 14
 
   image:
+    # zwaar: alleen op PR, main, hotfix-*, tags en workflow_dispatch
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: python

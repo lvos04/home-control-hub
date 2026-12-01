@@ -29,12 +29,36 @@ DEPLOY = REPO_ROOT / "deploy"
 FORBIDDEN_HOST_PATHS = ("/", "/mnt", "/etc", "/var/run", "/root")
 
 
-def test_forgejo_behoudt_de_run_van_elke_commit() -> None:
+ZWARE_IF = (
+    "github.event_name != 'push' || github.ref == 'refs/heads/main' || "
+    "startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/')"
+)
+
+
+def test_forgejo_volledige_set_op_pr_main_en_handmatig() -> None:
+    """CI-belasting: zware jobs alleen op PR, main, hotfix-*, tags en workflow_dispatch (de afvinkroute); hun needs-jobs
+    draaien altijd mee. Concurrency annuleert nooit op main, hotfix-*, tags of een handmatige run."""
     workflow = yaml.safe_load((REPO_ROOT / ".forgejo/workflows/ci.yml").read_text())
-    concurrency = workflow.get("concurrency")
-    if concurrency is not None:
-        group = concurrency if isinstance(concurrency, str) else concurrency["group"]
-        assert "${{ github.sha }}" in group or "${{ gitea.sha }}" in group
+    on = workflow.get("on", workflow.get(True))
+    assert "pull_request" in on and "workflow_dispatch" in on and on["workflow_dispatch"] is None
+    concurrency = workflow["concurrency"]
+    assert "github.event_name" in concurrency["group"]
+    annuleer = concurrency["cancel-in-progress"]
+    for voorwaarde in (
+        "github.event_name != 'workflow_dispatch'",
+        "!startsWith(github.ref, 'refs/tags/')",
+        "github.ref != 'refs/heads/main'",
+        "!startsWith(github.ref, 'refs/heads/hotfix-')",
+    ):
+        assert voorwaarde in annuleer, voorwaarde
+    jobs = workflow["jobs"]
+    zwaar = {"statuspagina-ui", "image"}
+    for naam, job in jobs.items():
+        assert job.get("if") == (ZWARE_IF if naam in zwaar else None), naam
+    for naam in zwaar:  # een poortjob mag niet op een job leunen die zelf iets overslaat
+        needs = jobs[naam].get("needs", [])
+        for nodig in [needs] if isinstance(needs, str) else needs:
+            assert "if" not in jobs[nodig], f"{naam} heeft {nodig} nodig"
 
 
 def test_openapi_export_has_no_drift() -> None:
