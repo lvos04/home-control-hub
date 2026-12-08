@@ -259,7 +259,10 @@ def test_connector_discover_health_items(paired_client: Any, auth: Any) -> None:
     assert len(items["items"]) + len(rest["items"]) == 10 and rest["next_cursor"] is None
     assert all(i["runtime"]["health"]["status"] == "unknown" for i in items["items"] + rest["items"])
     assert c.get("/connector/v1/items", params={"type": "bestaat-niet"}, headers=h).json()["code"] == "invalid_type"
-    r = c.get("/connector/v1/items", params={"type": "network.device"}, headers=h)
+    for built in ("network.device", "network.dns_summary"):  # gebouwd sinds S-P5-37 (ADR-0021)
+        r = c.get("/connector/v1/items", params={"type": built}, headers=h)
+        assert r.status_code == 200 and isinstance(r.json()["items"], list) and r.json()["next_cursor"] is None
+    r = c.get("/connector/v1/items", params={"type": "energy.usage"}, headers=h)
     assert r.status_code == 501 and r.json()["code"] == "capability_unavailable"
     r = c.get("/connector/v1/items", params={"type": "sso.admin_account"}, headers=auth("viewer"))
     assert r.status_code == 403
