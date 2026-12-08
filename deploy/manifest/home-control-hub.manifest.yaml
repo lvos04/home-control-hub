@@ -89,6 +89,8 @@ network:
       host_port: {param: host_port}
       protocol: tcp
       purpose_nl: API, connectorcontract en statuspagina
+  # S-P5-37: de netwerkbronnen (NetAlertX, AdGuard Home, Tailscale, Cloudflared) worden in de Hub-UI ingesteld; scannen doet
+  # NetAlertX. Daarom geen hostnetwerk en geen extra rechten voor deze dienst.
   host_network: false
   host_network_reason: null
 privileges:

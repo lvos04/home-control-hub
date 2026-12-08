@@ -205,3 +205,29 @@ def test_partial_read_is_not_yet_a_recovery(paired_client: Any, auth: Any, authe
     assert _sync(c, h)["status"] == "ok"
     assert len(_events(c, "sso.authentik_sync.failed")) == 1
     assert len(_events(c, "sso.authentik_sync.recovered")) == 1
+
+
+def test_network_events_are_in_catalog_and_fit_inbox_rules() -> None:
+    """S-P5-37: elk netwerk-event dat de dienst uitzendt (S-P5-31 t/m 35) staat in de eventcatalogus en past in §7."""
+    from integrations.domains.automation import eventcatalog
+
+    uitgezonden = (
+        "network.device.discovered",
+        "network.resolver.down",
+        "network.resolver.degraded",
+        "network.resolver.recovered",
+        "network.vpn.degraded",
+        "network.vpn.down",
+        "network.vpn.recovered",
+        "network.tunnel.degraded",
+        "network.tunnel.down",
+        "network.tunnel.recovered",
+        "network.tunnel.conflict",
+        "network.security.degraded",
+        "network.security.resolved",
+        "network.security_measure.requested",
+        "network.dns_rule.requested",
+    )
+    for t in uitgezonden:
+        assert eventcatalog.lookup(t) is not None, t
+        events.check_event_type(t, "network_source", "x")

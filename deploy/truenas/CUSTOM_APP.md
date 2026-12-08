@@ -130,12 +130,31 @@ vastgesteld (NIET GEVALIDEERD).
 | `HCH_NODE_RED_SYNC_INTERVAL_S` | hoe vaak (seconden) de flows uit Node-RED gelezen en gecontroleerd worden; standaard `60`, `0` = uit |
 | `HCH_NODE_RED_DATA_DIR` | pad in de container waar de datamap van Node-RED **alleen-lezen** is gekoppeld; leeg = versies van flows zonder credentials. Een beschrijfbare koppeling telt niet: de status blijft `niet_gekoppeld` (de synchronisatie noemt dan de reden `niet_alleen_lezen`). **Laat leeg** bij een Node-RED volgens het manifest van `jelly-leon-platform` (zie "Node-RED koppelen") |
 | `HCH_NODE_RED_ALLOWED_MODULES` | extra toegestane Node-RED-modules, gescheiden door komma's; leeg = alleen de kern `node-red` |
+| `HCH_NETWORK_SYNC_INTERVAL_S` | hoe vaak (seconden) de netwerkbronnen (NetAlertX, AdGuard Home, Tailscale, Cloudflared) gelezen worden; standaard `60`, `0` = uit |
+| `HCH_NETWORK_OFFLINE_GRACE_S` | hoe lang (seconden) een apparaat niet gemeld mag worden voor het offline telt; standaard `300` |
+| `HCH_NETWORK_ALLOWED_SUBNETS` | subnetten (CIDR, door komma's gescheiden) waarvan apparaten worden bewaard; leeg = alles wat de bron meldt |
+| `HCH_NETWORK_HISTORY_RETENTION_DAYS` | hoe lang IP- en MAC-historie bewaard blijft (1 tot 365); standaard `30` |
+| `HCH_NETWORK_PROPOSALS_ENABLED` | `ja` (standaard) of `nee`: DNS-voorstellen aan de Hub aan of uit |
+| `HCH_VPN_KEY_EXPIRY_WARNING_DAYS` | waarschuwing voor een verlopende VPN-sleutel of tunnelcertificaat, in dagen; standaard `14` |
+| `HCH_FINDING_<NAAM>` | drempel van een beveiligingsregel, bijvoorbeeld `HCH_FINDING_NIEUW_APPARAAT_VENSTER_UREN`; binnen vaste grenzen, daarna alleen door een beheerder aan te passen in de Hub |
 
 De oude naam `ENROLLMENT_TOKEN` wordt in deze release nog gelezen (met een waarschuwing in de app-log) en vervalt
 daarna; gebruik `HUB_ENROLLMENT_TOKEN`. Zet hier **nooit** wachtwoorden of API-sleutels. Credentials van andere apps
 (bv. Authentik) voer je in de Hub-UI in; de app bewaart ze versleuteld in `/appdata` (`vault.key` in
 `/appdata/secrets`). De koppeling met de Hub staat in `/appdata/secrets/hub-link.json` (alleen leesbaar voor 568);
 maak externe kopieën van `/appdata/secrets` alleen versleuteld.
+
+## Netwerkbronnen koppelen (B10, optioneel)
+
+Deze app **scant zelf niets**: het scannen doet NetAlertX. Daarom heeft deze app **geen** Host Network en **geen**
+extra rechten of capabilities nodig; de instellingen hierboven blijven zoals ze zijn.
+
+De bronnen stel je in via de Hub-UI (stap *Bronnen*), niet met omgevingsvariabelen en niet in een bestand: per bron
+het adres (`http://<NAS-adres>:<poort>`) en, waar de bron dat vraagt, een toegangssleutel. Die sleutel bewaart de app
+versleuteld in `/appdata`. Het gaat om NetAlertX (apparaten), AdGuard Home (DNS-samenvatting), Tailscale (alleen
+lezen, zonder account-sleutel) en Cloudflared (alleen lezen). Een bron die niet is ingesteld telt niet mee; een
+ingestelde bron zonder verse meting maakt de dienst `unknown`, nooit `healthy`. De drempels van de bevindingen staan
+in de tabel hierboven. NIET GEVALIDEERD: tegen een echte NetAlertX, AdGuard Home, Tailscale of Cloudflared.
 
 ## Authentik koppelen (B13, optioneel)
 

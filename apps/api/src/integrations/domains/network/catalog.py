@@ -26,8 +26,9 @@ SOURCES: tuple[SourceSpec, ...] = (
                 "Apparatenlijst met first/last seen en IP/MAC-historie",
                 "read",
                 ("B10-001", "B10-002"),
+                build_status="gebouwd",
             ),
-            cap("network.discovery.stream", "Nieuwe-apparaat-signalen", "stream", ("B10-002",)),
+            cap("network.discovery.stream", "Nieuwe-apparaat-signalen", "stream", ("B10-002",), build_status="gebouwd"),
         ),
         notes_nl="Discovery kan host-/bridge-netwerk vereisen; privacy- en privilege-impact eerst expliciet maken (B10 §5).",
         forbidden_nl=("Geen onbekend apparaat als malware categoriseren zonder bewijs (B10-001).",),
@@ -48,8 +49,22 @@ SOURCES: tuple[SourceSpec, ...] = (
             "NIET GEVALIDEERD (echte NAS)"
         ),
         capabilities=(
-            cap("network.dns.summary.read", "DNS-status en geaggregeerde blokkades", "read", ("B10-003",)),
-            cap("network.dns.rule.propose", "Uitzondering/blokregel voorstellen", "propose", ("B10-003",), "R2"),
+            cap(
+                "network.dns.summary.read",
+                "DNS-status en geaggregeerde blokkades",
+                "read",
+                ("B10-003",),
+                build_status="gebouwd",
+            ),
+            cap(
+                "network.dns.rule.propose",
+                "Uitzondering/blokregel voorstellen",
+                "propose",
+                ("B10-003",),
+                "R2",
+                build_status="gebouwd",
+                notes_nl="Alleen met network_proposals_enabled; alleen een voorstel naar de Hub",
+            ),
         ),
         notes_nl="Nooit automatisch router-DNS wijzigen; terugval naar oude resolver moet getest zijn (D11).",
         forbidden_nl=("Geen LAN-afsluiting of self-block zonder goedkeuring (B10-006).",),
@@ -69,7 +84,15 @@ SOURCES: tuple[SourceSpec, ...] = (
             "ADR-0019 (Tailscale LocalAPI GET /localapi/v0/status, zonder account-sleutel); gebouwd tegen een "
             "simulator; NIET GEVALIDEERD (echt account)"
         ),
-        capabilities=(cap("network.vpn.status.read", "VPN-peers en verbindingsstatus", "read", ("B10-005",)),),
+        capabilities=(
+            cap(
+                "network.vpn.status.read",
+                "VPN-peers en verbindingsstatus",
+                "read",
+                ("B10-005",),
+                build_status="gebouwd",
+            ),
+        ),
         forbidden_nl=("TrueNAS-console alleen via LAN/VPN; nooit publiek (A15).",),
     ),
     SourceSpec(
@@ -87,7 +110,15 @@ SOURCES: tuple[SourceSpec, ...] = (
             "ADR-0019 (cloudflared metrics GET /ready en /config); gebouwd tegen een simulator; "
             "NIET GEVALIDEERD (echte tunnel)"
         ),
-        capabilities=(cap("network.tunnel.health.read", "Tunnel-health en certificaatverloop", "read", ("B10-005",)),),
+        capabilities=(
+            cap(
+                "network.tunnel.health.read",
+                "Tunnel-health en certificaatverloop",
+                "read",
+                ("B10-005",),
+                build_status="gebouwd",
+            ),
+        ),
         forbidden_nl=("Geen algemene tunnel naar NAS-beheer, Authentik-admin of geprivilegieerde Hub (I21 stap 2).",),
     ),
     SourceSpec(

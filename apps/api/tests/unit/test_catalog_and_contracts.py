@@ -91,9 +91,16 @@ def test_no_unverified_claims_about_external_apps() -> None:
     assert {s.domain for s in ALL_SOURCES.values()} == {"network", "automation", "sso", "energy"}
 
 
-def test_built_capabilities_are_exactly_b13_b11_and_energy() -> None:
+def test_built_capabilities_are_exactly_b13_b11_b10_and_energy() -> None:
     built = {c.capability_id for s in ALL_SOURCES.values() for c in s.capabilities if c.build_status == "gebouwd"}
     assert built == {
+        # B10 (S-P5-31 t/m 35, ADR-0021); network.router.read blijft niet gebouwd
+        "network.devices.read",
+        "network.discovery.stream",
+        "network.dns.summary.read",
+        "network.dns.rule.propose",
+        "network.vpn.status.read",
+        "network.tunnel.health.read",
         "energy.advice.read",
         "energy.meters.read",
         "energy.usage.read",

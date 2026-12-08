@@ -41,6 +41,7 @@ from .domains.energy import reservations
 from .domains.energy.meters import meter_inventory
 from .domains.energy.readings import LIVE_MAX_AGE
 from .domains.energy.router import coverage_payload as energy_coverage
+from .domains.network import connector_items as network_items
 from .domains.sso import proposals as sso_proposals
 from .domains.sso import service as sso_service
 from .domains.sso import verification as sso_verification
@@ -94,12 +95,18 @@ ITEM_TYPES: dict[str, dict[str, Any]] = {
         "roles": {"admin", "operator", "service"},
         "title_nl": "Herstelvoorstellen voor flows (preview en uitkomst)",
     },
+    "network.device": {
+        "roles": {"admin", "operator", "viewer", "service"},
+        "title_nl": "Netwerkapparaten (gemaskeerd MAC, ADR-0021)",
+    },
+    "network.dns_summary": {
+        "roles": {"admin", "operator", "viewer", "service"},
+        "title_nl": "DNS-samenvatting (geaggregeerd, ADR-0021)",
+    },
 }
 #: §6.2: standaard max_age 900 s; de bronmetingen van deze dienst gebruiken dezelfde grens (sources.PROBE_MAX_AGE)
 MAX_AGE_S = int(PROBE_MAX_AGE.total_seconds())
 UNBUILT_ITEM_TYPES = {
-    "network.device": "network.devices.read",
-    "network.dns_summary": "network.dns.summary.read",
     "energy.usage": "energy.usage.read",
 }
 
@@ -161,6 +168,8 @@ def discover(_p: Principal = Depends(require_connector_reader)) -> dict[str, Any
             "read:sso.anomaly",
             "propose:sso.oidc.hub.register (admin of Hub)",
             "propose:sso.sessions.revoke (admin of Hub)",
+            "read:network.device (alleen gemaskeerd MAC)",
+            "read:network.dns_summary",
             "read:automation.flow",
             "read:automation.action_request",
             "read:automation.restore",
@@ -251,6 +260,10 @@ def items(
         data = [st]
     elif type == "energy.coverage":
         data = energy_coverage(meter_inventory(request, session)).model_dump(mode="json")["items"]
+    elif type == "network.device":
+        data = network_items.devices(session, MAX_LIMIT * 5)
+    elif type == "network.dns_summary":
+        data = network_items.dns_summary(session)
     elif type == "automation.flow":
         data = [
             {

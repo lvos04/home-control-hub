@@ -181,6 +181,26 @@ EVENT_TYPES: tuple[EventTypeSpec, ...] = (
     EventTypeSpec("action.run.executed", "Actie uitgevoerd", "§7 event_type-namen (voorbeeld)"),
     EventTypeSpec("energy.reading.recorded", "Energiemeting vastgelegd", "§7 event_type-namen (voorbeeld)"),
     EventTypeSpec("network.device.discovered", "Nieuw apparaat op het netwerk", "§7 event_type-namen (voorbeeld)"),
+    # Netwerkdomein (S-P5-31 t/m S-P5-35, ADR-0021): wat deze dienst echt uitzendt; geen payloadplicht buiten §7
+    *(
+        EventTypeSpec(t, title, "§7 domein network (home-control-hub), ADR-0021", (APP_ID,))
+        for t, title in (
+            ("network.resolver.down", "Resolver antwoordt niet"),
+            ("network.resolver.degraded", "Resolver beperkt"),
+            ("network.resolver.recovered", "Resolver antwoordt weer"),
+            ("network.vpn.degraded", "VPN beperkt"),
+            ("network.vpn.down", "VPN onbereikbaar"),
+            ("network.vpn.recovered", "VPN hersteld"),
+            ("network.tunnel.degraded", "Tunnel beperkt"),
+            ("network.tunnel.down", "Tunnel weg"),
+            ("network.tunnel.recovered", "Tunnel hersteld"),
+            ("network.tunnel.conflict", "Tunnelconflict"),
+            ("network.security.degraded", "Nieuwe beveiligingsbevinding"),
+            ("network.security.resolved", "Beveiligingsbevinding opgelost"),
+            ("network.security_measure.requested", "Beveiligingsmaatregel voorgesteld"),
+            ("network.dns_rule.requested", "DNS-regel voorgesteld"),
+        )
+    ),
     EventTypeSpec("flow.action.requested", "Flow vraagt een actie aan", "§7 event_type-namen (voorbeeld)"),
     EventTypeSpec("auth.break_glass.used", "Noodtoegang gebruikt", "§7 event_type-namen (voorbeeld)"),
     EventTypeSpec("media.download.failed", "Download mislukt", "§7 envelope-voorbeeld", ("mediaguard",)),

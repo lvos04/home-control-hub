@@ -194,3 +194,119 @@ def test_stale_source_names_its_time_and_never_hides_a_fresh_failure(paired_clie
     assert (bronnen["status"], bronnen["reason_code"], bronnen["detail"]["verouderd"]) == ("down", "bron_down", 1)
     assert (health["status"], health["reason_code"]) == ("down", "bron_down")
     assert bronnen["observed_at"] == iso(oud)  # zo vers als de oudste meting die meetelt
+
+
+# --- S-P5-37 / ADR-0021: netwerk.device en network.dns_summary --------------------------------------------------
+
+
+def _items(c: Any, h: Any, soort: str) -> list[dict[str, Any]]:
+    r = c.get("/connector/v1/items", params={"type": soort}, headers=h)
+    assert r.status_code == 200, r.text
+    return list(r.json()["items"])
+
+
+def _netwerk_bronnen(c: Any, *, status: str, at: Any) -> None:
+    from datetime import UTC, datetime
+
+    from integrations.domains.network.models import NetworkDevice, NetworkDnsQueryAggregate
+
+    with c.app.state.db.sessions() as s:
+        for sid in ("netalertx", "adguard_home"):
+            s.add(
+                IntegrationSource(
+                    source_id=sid,
+                    domain="network",
+                    base_url=f"http://bron-{sid}.test:3000",
+                    enabled=True,
+                    last_probe_at=at,
+                    last_probe_status=status,
+                    updated_by="test",
+                )
+            )
+        seen = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+        s.add(
+            NetworkDevice(
+                source_id="netalertx",
+                mac_normalized="aa:bb:cc:dd:ee:ff",
+                mac_is_randomized=True,
+                display_name="Mijn telefoon",
+                vendor="Acme",
+                classification="persoonlijk",
+                first_seen=seen,
+                last_seen=seen,
+            )
+        )
+        s.add(
+            NetworkDnsQueryAggregate(
+                source_id="adguard_home",
+                bucket_start=seen,
+                bucket_seconds=86400,
+                client_key=None,
+                queries_total=200,
+                queries_blocked=50,
+                top_blocked_categories={"domeinen": [["ads.example", 3]]},
+                coverage="alleen_dns_via_adguard",
+            )
+        )
+        s.commit()
+
+
+def test_network_item_types_are_built_and_discoverable(paired_client: Any, auth: Any) -> None:
+    d = paired_client.get("/connector/v1/discover", headers=auth("viewer")).json()
+    assert {"network.device", "network.dns_summary"} <= set(d["item_types"])
+    assert "network.device" not in d["unbuilt_item_types"] and "network.dns_summary" not in d["unbuilt_item_types"]
+    # geen verzonnen typen voor VPN, tunnels of bevindingen (ADR-0021)
+    assert not {t for t in d["item_types"] if t.startswith("network.")} - {"network.device", "network.dns_summary"}
+    r = paired_client.get("/connector/v1/items", params={"type": "network.vpn_peer"}, headers=auth("viewer"))
+    assert r.status_code == 400
+
+
+@pytest.mark.parametrize("rol", ["admin", "operator", "viewer", "service"])
+def test_network_items_only_whitelisted_fields_and_masked_mac(
+    paired_client: Any, auth: Any, fake_hub: Any, rol: str
+) -> None:
+    from integrations.connector import ITEM_TYPES
+    from integrations.domains.network.connector_items import DEVICE_FIELDS, DNS_SUMMARY_FIELDS
+
+    c = paired_client
+    _netwerk_bronnen(c, status="healthy", at=utcnow())
+    h = fake_hub.service_auth() if rol == "service" else auth(rol)
+    assert ITEM_TYPES["network.device"]["roles"] >= {"service", "viewer"}
+    dev = _items(c, h, "network.device")
+    assert len(dev) == 1 and set(dev[0]) == set(DEVICE_FIELDS)
+    assert dev[0]["mac_masked"] == "**:**:**:**:**:ff" and dev[0]["mac_is_randomized"] is True
+    dns = _items(c, h, "network.dns_summary")
+    assert len(dns) == 1 and set(dns[0]) == set(DNS_SUMMARY_FIELDS)
+    assert (dns[0]["total_queries"], dns[0]["blocked_queries"], dns[0]["blocked_pct"]) == (200, 50, 25.0)
+    tekst = str((dev, dns))
+    for verboden in ("aa:bb:cc:dd:ee:ff", "Mijn telefoon", "Acme", "ads.example"):
+        assert verboden not in tekst
+    assert dev[0]["status"] == dns[0]["status"] == "healthy"
+
+
+@pytest.mark.parametrize(("status", "oud"), [("down", False), ("degraded", False), ("healthy", True)])
+def test_network_items_never_healthier_than_source(paired_client: Any, fake_hub: Any, status: str, oud: bool) -> None:
+    c, h = paired_client, fake_hub.service_auth()
+    _netwerk_bronnen(c, status=status, at=utcnow() - timedelta(minutes=20 if oud else 1))
+    for soort in ("network.device", "network.dns_summary"):
+        (item,) = _items(c, h, soort)
+        assert item["status"] != "healthy"
+        assert item["status"] == ("unknown" if oud else status)
+    (dev,) = _items(c, h, "network.device")
+    assert dev["observed_at"] == "2026-12-01T08:00:00Z"  # blijft het oude meetmoment, nooit "nu"
+
+
+def test_network_dns_summary_without_measurement_is_honest(paired_client: Any, auth: Any) -> None:
+    (item,) = _items(paired_client, auth("viewer"), "network.dns_summary")
+    assert item["total_queries"] is None and item["blocked_pct"] is None
+    assert (item["coverage"], item["status"]) == ("onbekend", "unknown")
+    assert _items(paired_client, auth("viewer"), "network.device") == []
+
+
+def test_stale_network_source_keeps_service_from_healthy(paired_client: Any, auth: Any) -> None:
+    c = paired_client
+    _hartslag(c, at=utcnow())
+    _netwerk_bronnen(c, status="healthy", at=utcnow() - timedelta(minutes=20))
+    health = _health(c, auth("viewer"))
+    assert health["status"] != "healthy"
+    assert _checks(health)["bronnen"]["reason_code"] == "meting_verouderd"
