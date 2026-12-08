@@ -296,6 +296,26 @@ def test_network_items_never_healthier_than_source(paired_client: Any, fake_hub:
     assert dev["observed_at"] == "2026-12-01T08:00:00Z"  # blijft het oude meetmoment, nooit "nu"
 
 
+def test_network_dns_summary_failure_never_shows_time_of_failed_attempt(paired_client: Any, fake_hub: Any) -> None:
+    import uuid
+
+    from integrations.domains.network import dns
+    from integrations.domains.network.adguard import AdGuardError
+
+    c, h = paired_client, fake_hub.service_auth()
+    t = utcnow()
+    _netwerk_bronnen(c, status="healthy", at=t - timedelta(minutes=5))
+    (gezond,) = _items(c, h, "network.dns_summary")
+    assert gezond["status"] == "healthy" and gezond["observed_at"] == iso(t - timedelta(minutes=5))
+    with c.app.state.db.sessions() as s:
+        dns._fail(s, AdGuardError("onbereikbaar"), t, str(uuid.uuid4()))
+        s.commit()
+    (item,) = _items(c, h, "network.dns_summary")
+    assert item["status"] != "healthy"
+    assert item["observed_at"] != iso(t)
+    assert item["observed_at"] is None and item["total_queries"] is None
+
+
 def test_network_dns_summary_without_measurement_is_honest(paired_client: Any, auth: Any) -> None:
     (item,) = _items(paired_client, auth("viewer"), "network.dns_summary")
     assert item["total_queries"] is None and item["blocked_pct"] is None

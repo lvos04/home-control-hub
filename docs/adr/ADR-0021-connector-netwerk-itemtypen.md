@@ -17,8 +17,9 @@ zonder contractwijziging en zonder pinwijziging in andere repos.
    `coverage`, `source`, `observed_at`, `status`. Geen domeinen, clients of categorieën. Zonder echte meting zijn de
    aantallen `null` en `coverage` `onbekend` (nooit nullen die op "niets geblokkeerd" lijken).
 3. **`status`** is de toestand van de bron met de versheidsregel van §6.2 (`effective_probe`): een bron in storing, uit,
-   niet ingesteld of zonder verse meting is `degraded`, `down` of `unknown`, nooit `healthy`. `observed_at` blijft het
-   laatste echte meetmoment en wordt bij een storing niet bijgewerkt.
+   niet ingesteld of zonder verse meting is `degraded`, `down` of `unknown`, nooit `healthy`. Bij `network.device` is `observed_at`
+   `last_seen`. Bij `network.dns_summary` is `observed_at` het meetmoment van een echte meting en `null` bij een storing
+   of zonder meting (zoals `/network/dns/summary`); het tijdstip van een mislukte poging wordt nooit gebruikt.
 4. **Geen aparte itemtypen** voor VPN-peers, tunnels en bevindingen: die vallen buiten wat §6 toestaat en blijven via
    `GET /network/vpn/peers`, `/network/tunnels`, `/network/findings` en de events (`network.vpn.*`, `network.tunnel.*`,
    `network.security.*`) beschikbaar. Een eigen itemtype hiervoor is een contractpunt.

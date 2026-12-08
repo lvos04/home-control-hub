@@ -134,6 +134,7 @@ vastgesteld (NIET GEVALIDEERD).
 | `HCH_NETWORK_OFFLINE_GRACE_S` | hoe lang (seconden) een apparaat niet gemeld mag worden voor het offline telt; standaard `300` |
 | `HCH_NETWORK_ALLOWED_SUBNETS` | subnetten (CIDR, door komma's gescheiden) waarvan apparaten worden bewaard; leeg = alles wat de bron meldt |
 | `HCH_NETWORK_HISTORY_RETENTION_DAYS` | hoe lang IP- en MAC-historie bewaard blijft (1 tot 365); standaard `30` |
+| `HCH_NETWORK_TIMEZONE` | tijdzone voor netwerktijden; standaard `Europe/Amsterdam` |
 | `HCH_NETWORK_PROPOSALS_ENABLED` | `ja` (standaard) of `nee`: DNS-voorstellen aan de Hub aan of uit |
 | `HCH_VPN_KEY_EXPIRY_WARNING_DAYS` | waarschuwing voor een verlopende VPN-sleutel of tunnelcertificaat, in dagen; standaard `14` |
 | `HCH_FINDING_<NAAM>` | drempel van een beveiligingsregel, bijvoorbeeld `HCH_FINDING_NIEUW_APPARAAT_VENSTER_UREN`; binnen vaste grenzen, daarna alleen door een beheerder aan te passen in de Hub |

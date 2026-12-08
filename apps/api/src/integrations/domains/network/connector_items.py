@@ -2,7 +2,7 @@
 
 ``status`` is de toestand van de bron (``healthy|degraded|down|unknown``, versheid volgens §6.2), nooit gunstiger:
 een bron in storing of zonder verse meting geeft nooit ``healthy``. ``observed_at`` is het laatste echte meetmoment
-en blijft bij een storing oud staan. Het MAC-adres is altijd gemaskeerd, voor elke rol.
+en is ``null`` zolang er geen echte meting is (ook bij een storing; zoals ``/network/dns/summary``). Bij ``network.device`` is het ``last_seen``. Het MAC-adres is altijd gemaskeerd, voor elke rol.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ def dns_summary(session: Session) -> list[dict[str, Any]]:
         "blocked_pct": None,
         "coverage": "onbekend",
         "source": DNS_SOURCE_ID,
-        "observed_at": iso(row.last_probe_at) if row is not None and row.last_probe_at is not None else None,
+        "observed_at": iso(row.last_probe_at) if measured and row is not None and row.last_probe_at else None,
         "status": status,
     }
     if measured and agg is not None:

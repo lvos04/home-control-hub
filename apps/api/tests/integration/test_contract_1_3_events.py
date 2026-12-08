@@ -231,3 +231,21 @@ def test_network_events_are_in_catalog_and_fit_inbox_rules() -> None:
     for t in uitgezonden:
         assert eventcatalog.lookup(t) is not None, t
         events.check_event_type(t, "network_source", "x")
+
+
+def test_network_resolver_down_event_is_served_by_connector_events(paired_client: Any, fake_hub: Any) -> None:
+    c = paired_client
+    with c.app.state.db.sessions() as s:
+        events.emit(
+            s,
+            event_type="network.resolver.down",
+            entity_type="network_source",
+            entity_id="adguard_home",
+            actor_type="system",
+            actor_id="network-worker",
+            trace_id=str(uuid.uuid4()),
+        )
+        s.commit()
+    r = c.get("/connector/v1/events", headers=fake_hub.service_auth())
+    assert r.status_code == 200, r.text
+    assert [e["event_type"] for e in r.json()["items"]].count("network.resolver.down") == 1
