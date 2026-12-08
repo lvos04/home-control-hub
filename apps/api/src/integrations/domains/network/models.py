@@ -14,7 +14,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -94,7 +105,7 @@ class NetworkDnsQueryAggregate(Base):
     queries_total: Mapped[int] = mapped_column(Integer, nullable=False)
     queries_blocked: Mapped[int] = mapped_column(Integer, nullable=False)
     top_blocked_categories: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    coverage: Mapped[str] = mapped_column(String(20), nullable=False)
+    coverage: Mapped[str] = mapped_column(String(30), nullable=False)
 
     __table_args__ = (
         UniqueConstraint("source_id", "bucket_start", "bucket_seconds", "client_key", name="uq_network_dns_bucket"),
@@ -197,6 +208,14 @@ class NetworkPolicyChange(Base):
     requires_independent_test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_by: Mapped[str] = mapped_column(String(200), nullable=False)
+    # S-P5-32 (fail-safe): terugdraaiplan, terugvaltermijn en de vorige stand (eigen regels van de resolver) horen bij
+    # elk DNS-voorstel; ``block_rule_id`` koppelt het voorstel aan de regel (status ``voorstel``)
+    block_rule_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("network_block_rule.id", ondelete="SET NULL"), nullable=True
+    )
+    rollback_plan: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rollback_ttl_s: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    previous_state: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         # netwerkwijzigingen zijn nooit R0/R1 (03_RISICO_AUTONOMIE: DNS/VPN/firewall → test + rollback)

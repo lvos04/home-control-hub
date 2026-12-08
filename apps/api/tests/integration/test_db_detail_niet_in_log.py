@@ -108,6 +108,7 @@ def test_worker_databasefout_logt_geen_detail(
         "push_step",
         "authentik_step",
         "automation_step",
+        "network_step",
         "energy_step",
         "meter_step",
     )

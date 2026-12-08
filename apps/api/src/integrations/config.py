@@ -88,6 +88,8 @@ class Settings:
     # pas na zoveel seconden een ``offline``-signaal (dempt korte onderbrekingen).
     network_sync_interval_s: int = 60
     network_offline_grace_s: int = 300
+    # S-P5-32: voorstelroutes voor DNS-regels (gate P2: voorstellen lopen via het beleid van de Hub); uit = 501
+    network_proposals_enabled: bool = True
     # Bewust GEEN instelling voor vertrouwde proxies: X-Forwarded-*-headers worden nooit gebruikt (uvicorn met
     # proxy_headers=False; B13-003: geen toegang via X-Forwarded-User of vergelijkbare headers).
     worker_interval_s: float = 10.0
@@ -125,6 +127,8 @@ class Settings:
             network_history_retention_days=_retention_days(_int("HCH_NETWORK_HISTORY_RETENTION_DAYS", 30)),
             network_sync_interval_s=_int("HCH_NETWORK_SYNC_INTERVAL_S", 60),
             network_offline_grace_s=_int("HCH_NETWORK_OFFLINE_GRACE_S", 300),
+            network_proposals_enabled=(_opt("HCH_NETWORK_PROPOSALS_ENABLED") or "ja").lower()
+            in ("1", "true", "ja", "yes"),
             worker_interval_s=float(_int("HCH_WORKER_INTERVAL_S", 10)),
             allow_loopback_hub=_bool("HCH_ALLOW_LOOPBACK_HUB"),
         )

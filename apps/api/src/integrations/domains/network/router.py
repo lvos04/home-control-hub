@@ -1,4 +1,4 @@
-"""B10-routes: apparatenlijst en -historie uit NetAlertX (S-P5-31); de rest geeft nog een eerlijke 501."""
+"""B10-routes: apparaten (S-P5-31), DNS-samenvatting en DNS-voorstellen (S-P5-32); de rest geeft nog een eerlijke 501."""
 
 from __future__ import annotations
 
@@ -6,27 +6,30 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import Depends, Query
+from fastapi import Depends, Query, Request
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from ...deps import get_session
-from ...errors import ApiError, not_found
+from ...deps import get_session, trace_id
+from ...errors import ApiError, capability_unavailable, not_found
+from ...idempotency import idempotency_key, run_idempotent
 from ...models import IntegrationSource
 from ...pagination import decode_cursor, limit_param, page
-from ...security.auth import Principal, require_reader
+from ...security.auth import Principal, require_admin_or_operator, require_reader
 from ...sources import effective_probe
 from ...timeutil import ensure_aware, iso
 from ..common import domain_router
+from . import proposals
+from .adguard import SOURCE_ID as DNS_SOURCE_ID
 from .catalog import SOURCES
-from .models import NetworkAddressObservation, NetworkDevice, NetworkDiscoveryEvent
+from .dns import FALLBACK_NL
+from .models import NetworkAddressObservation, NetworkDevice, NetworkDiscoveryEvent, NetworkDnsQueryAggregate
 from .netalertx import SOURCE_ID
 
 router = domain_router(
     "network",
     SOURCES,
     {
-        "/dns/summary": ("network.dns.summary.read", ("B10-003",)),
         "/vpn/peers": ("network.vpn.status.read", ("B10-005",)),
         "/tunnels": ("network.tunnel.health.read", ("B10-005",)),
         "/findings": ("network.findings.read", ("B10-006",)),
@@ -177,3 +180,85 @@ def device_history(
     result["events"] = [{"kind": e.kind, "observed_at": iso(e.observed_at), "details": e.details} for e in signals]
     result["source"] = _source(session)
     return result
+
+
+RESOLVER_STATE = {"healthy": "actief", "degraded": "beperkt", "unknown": "onbekend"}
+
+
+@router.get("/dns/summary", summary="DNS-samenvatting uit AdGuard Home (B10-003): eerlijk bij storing of nul vragen")
+def dns_summary(session: Session = Depends(get_session), _p: Principal = Depends(require_reader)) -> dict[str, Any]:
+    """Totalen en categorieën alleen als er echt gemeten is; bij storing of nul vragen ``totals: null`` en
+    ``coverage: onbekend``, nooit nullen die op "niets geblokkeerd" lijken (V-005)."""
+    row = session.get(IntegrationSource, DNS_SOURCE_ID)
+    status, reason = effective_probe(row)
+    detail = (row.last_probe_detail or {}) if row is not None else {}
+    agg = session.scalars(
+        select(NetworkDnsQueryAggregate)
+        .where(NetworkDnsQueryAggregate.source_id == DNS_SOURCE_ID)
+        .order_by(NetworkDnsQueryAggregate.bucket_start.desc())
+        .limit(1)
+    ).first()
+    down = bool(detail.get("resolver_down"))
+    measured = agg is not None and not down and status in ("healthy", "degraded") and agg.coverage != "onbekend"
+    out: dict[str, Any] = {
+        "source": {
+            "source_id": DNS_SOURCE_ID,
+            "status": status,
+            "reason_code": reason,
+            "observed_at": iso(row.last_probe_at) if row is not None else None,
+        },
+        "resolver": {
+            "status": "onbekend" if down else RESOLVER_STATE.get(status, "onbekend"),
+            "protection_enabled": None if down else detail.get("protection_enabled"),
+            "version": None if down else detail.get("version"),
+        },
+        "coverage": agg.coverage if measured and agg is not None else "onbekend",
+        "observed_at": iso(row.last_probe_at) if measured and row is not None else None,
+        "totals": None,
+        "top_blocked_categories": None,
+        "note_nl": None,
+    }
+    if measured and agg is not None:
+        out["totals"] = {"queries": agg.queries_total, "blocked": agg.queries_blocked}
+        out["top_blocked_categories"] = agg.top_blocked_categories
+        if agg.coverage == "onvolledig":
+            out["note_nl"] = "De bescherming van AdGuard Home staat (deels) uit; de cijfers zijn onvolledig."
+    elif down:
+        out["note_nl"] = f"De resolver antwoordt niet; er zijn geen actuele cijfers. {FALLBACK_NL}"
+    else:
+        out["note_nl"] = "Er is nog geen DNS-verkeer gemeten; dat betekent niet dat er niets geblokkeerd is."
+    return out
+
+
+@router.post("/dns/proposals", status_code=202, summary="DNS-uitzondering of blokkeerregel voorstellen (B10-003, R2)")
+def propose_dns_rule(
+    body: proposals.DnsRuleProposal,
+    request: Request,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(require_admin_or_operator),
+    key: uuid.UUID = Depends(idempotency_key),
+    tid: str = Depends(trace_id),
+) -> Any:
+    """Alleen een voorstel naar de Hub; deze dienst schrijft nooit naar AdGuard Home en wijzigt nooit router of DHCP."""
+    state = request.app.state
+    if not state.settings.network_proposals_enabled:
+        raise capability_unavailable(
+            "network.dns.rule.propose", "Voorstellen voor DNS-regels zijn nog niet vrijgegeven."
+        )
+
+    def action() -> tuple[int, Any, dict[str, str]]:
+        status, view = proposals.create(
+            session,
+            body=body,
+            principal=principal,
+            key=key,
+            trace_id=tid,
+            settings=state.settings,
+            vault=state.vault,
+            transport=state.http_transport,
+            request_host=request.headers.get("host"),
+            hub_url=state.hublink_store.read().hub_url,
+        )
+        return status, view, {}
+
+    return run_idempotent(request, session, principal, key, body.model_dump(), action)

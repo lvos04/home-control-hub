@@ -31,6 +31,7 @@ from .domains.energy.alerts import notify_changes
 from .domains.energy.meters import refresh_inventory
 from .domains.energy.readings import LIVE_MAX_AGE
 from .domains.energy.usage_sync import sync_usage
+from .domains.network import dns as network_dns
 from .domains.network import ingest as network_ingest
 from .domains.sso import authaudit
 from .domains.sso.authentik.client import AuthentikError, client_from_source
@@ -76,6 +77,8 @@ class WorkerState:
             "flow_events": 0,
             "network_syncs": 0,
             "network_sync_failed": 0,
+            "dns_syncs": 0,
+            "dns_sync_failed": 0,
         }
     )
 
@@ -200,6 +203,13 @@ class Worker:
             s.commit()
         if result is not None:
             self.state.stats["network_syncs" if result.ok else "network_sync_failed"] += 1
+        with (
+            self.db.sessions() as s
+        ):  # AdGuard Home: alleen lezen, geaggregeerd; eigen sessie zodat een fout elders blijft
+            dns_result = network_dns.sync(s, self.settings, self.vault, self.transport, utcnow(), str(uuid.uuid4()))
+            s.commit()
+        if dns_result is not None:
+            self.state.stats["dns_syncs" if dns_result.ok else "dns_sync_failed"] += 1
 
     def energy_step(self, now: float) -> bool:
         if now >= self.state.next_energy_sync:

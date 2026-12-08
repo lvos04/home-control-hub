@@ -902,6 +902,62 @@
         "title": "Day",
         "type": "object"
       },
+      "DnsRuleProposal": {
+        "additionalProperties": false,
+        "properties": {
+          "pattern": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Pattern",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "rollback_plan": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Rollback Plan",
+            "type": "string"
+          },
+          "rollback_ttl_s": {
+            "maximum": 604800.0,
+            "minimum": 60.0,
+            "title": "Rollback Ttl S",
+            "type": "integer"
+          },
+          "rule_kind": {
+            "enum": [
+              "blokkeren",
+              "toestaan"
+            ],
+            "title": "Rule Kind",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "pilot",
+              "kinderprofiel",
+              "netwerkbreed"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_kind",
+          "pattern",
+          "scope",
+          "reason",
+          "rollback_plan",
+          "rollback_ttl_s"
+        ],
+        "title": "DnsRuleProposal",
+        "type": "object"
+      },
       "DrillIn": {
         "additionalProperties": false,
         "properties": {
@@ -6163,27 +6219,85 @@
         ]
       }
     },
+    "/integrations/v1/network/dns/proposals": {
+      "post": {
+        "description": "Alleen een voorstel naar de Hub; deze dienst schrijft nooit naar AdGuard Home en wijzigt nooit router of DHCP.",
+        "operationId": "propose_dns_rule_integrations_v1_network_dns_proposals_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsRuleProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Propose Dns Rule Integrations V1 Network Dns Proposals Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "DNS-uitzondering of blokkeerregel voorstellen (B10-003, R2)",
+        "tags": [
+          "network"
+        ]
+      }
+    },
     "/integrations/v1/network/dns/summary": {
       "get": {
-        "operationId": "endpoint_integrations_v1_network_dns_summary_get",
+        "description": "Totalen en categorieën alleen als er echt gemeten is; bij storing of nul vragen ``totals: null`` en\n``coverage: onbekend``, nooit nullen die op \"niets geblokkeerd\" lijken (V-005).",
+        "operationId": "dns_summary_integrations_v1_network_dns_summary_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Endpoint Integrations V1 Network Dns Summary Get",
+                  "title": "Response Dns Summary Integrations V1 Network Dns Summary Get",
                   "type": "object"
                 }
               }
             },
             "description": "Successful Response"
-          },
-          "501": {
-            "description": "capability_unavailable"
           }
         },
-        "summary": "network.dns.summary.read (nog niet gebouwd → 501 capability_unavailable)",
+        "summary": "DNS-samenvatting uit AdGuard Home (B10-003): eerlijk bij storing of nul vragen",
         "tags": [
           "network"
         ]

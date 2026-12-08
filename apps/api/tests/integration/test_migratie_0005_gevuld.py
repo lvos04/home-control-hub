@@ -659,10 +659,17 @@ def test_sso_voorstellen_en_noodtoegang_blijven_gelijk_bij_0006(vorige_versie: S
             else:
                 upgrade(settings, revision)
             assert _revision(eng) == revision
-            # 0008 en 0010 voegen de koppelrevisie en het bevestigde aanmeldadres toe.
+            # 0008 en 0010 voegen de koppelrevisie en het bevestigde aanmeldadres toe, 0011 het fail-safe van DNS-voorstellen.
             nieuw = {
                 **columns,
                 "integration_source": [*columns["integration_source"], "link_revision", "credential_base_url"],
+                "network_policy_change": [
+                    *columns["network_policy_change"],
+                    "block_rule_id",
+                    "rollback_plan",
+                    "rollback_ttl_s",
+                    "previous_state",
+                ],
             }
             assert _columns(eng) == (nieuw if revision == head_revision(settings) else columns)
             assert _differences(before, _measure(eng, columns)) == []
@@ -672,7 +679,10 @@ def test_sso_voorstellen_en_noodtoegang_blijven_gelijk_bij_0006(vorige_versie: S
             else:
                 expected = _met_uurcijfers(old_checks) if revision == head_revision(settings) else old_checks
                 assert expected.items() <= checks.items()
-                assert checks.keys() - expected.keys() == {("sso_proposal", "ck_sso_proposal_apply_status")}
+                extra = {("sso_proposal", "ck_sso_proposal_apply_status")}
+                if revision == head_revision(settings):  # 0011: vreemde sleutel van het DNS-voorstel naar de regel
+                    extra.add(("network_policy_change", "fk_network_policy_change_block_rule_id_network_block_rule"))
+                assert checks.keys() - expected.keys() == extra
             with pytest.raises(IntegrityError), eng.begin() as c:
                 c.execute(text("UPDATE sso_proposal SET apply_status = 'toegepast'"))
     finally:
