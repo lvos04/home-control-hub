@@ -55,6 +55,11 @@ LAN_OR_VPN_ONLY: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         re.compile(r"((^|[\s./-])(hub-beheer|hub-admin)([\s./:-]|$)|/api/v1/admin)", re.I),
     ),
 )
+#: dienst-hosts waarvan de hele host publiek maken ook het beheerdeel (/if/admin, /api/v1/admin) openzet
+WHOLE_HOST_SERVICES = {
+    "authentik_beheer": {"authentik", "authentik-server"},
+    "hub_beheer": {"home-control-hub", "ai-server-manager"},
+}
 TARGET_LABELS = {k: label for k, label, _p in LAN_OR_VPN_ONLY}
 
 REASONS_NL = {
@@ -213,6 +218,10 @@ class TunnelState:
     public_targets: dict[str, list[str]] = field(default_factory=dict)  # doel-id -> hostnamen
 
 
+def _service_host(service: str) -> str:
+    return re.sub(r"^[a-z][a-z0-9+.-]*://", "", service).split("/")[0].split(":")[0].strip("[]")
+
+
 def exposed_targets(ingress: list[Any]) -> dict[str, list[str]]:
     """Welke doelen uit de vaste lijst "alleen via LAN of VPN" maakt deze ingress publiek? Elke regel met een
     hostnaam is publiek bereikbaar (Cloudflare Access is lokaal niet te verifiëren en telt dus niet als bescherming)."""
@@ -220,15 +229,20 @@ def exposed_targets(ingress: list[Any]) -> dict[str, list[str]]:
     for rule in ingress:
         if not isinstance(rule, dict) or not isinstance(rule.get("service"), str):
             raise _invalid()
-        host = rule.get("hostname")
-        if not host:
-            continue  # de vangnetregel (http_status:404) maakt niets publiek
-        if not isinstance(host, str) or not isinstance(rule.get("path", ""), str):
+        host, path = rule.get("hostname") or "", rule.get("path") or ""
+        if not isinstance(host, str) or not isinstance(path, str):
             raise _invalid()
-        text = f"{host} {rule.get('path', '')} {rule['service']}"
-        for key, _label, pattern in LAN_OR_VPN_ONLY:
-            if pattern.search(text):
-                found.setdefault(key, []).append(host[:253])
+        if rule["service"].strip().lower().startswith("http_status:"):
+            continue  # alleen een vaste statusregel (bijv. de vangnetregel 404) maakt niets publiek
+        # een regel zonder hostnaam geldt voor élke hostnaam van de tunnel en wordt dus ook getoetst
+        text = f"{host} {path} {rule['service']}"
+        label = host[:253] or "(elke hostnaam)"
+        hit = {k for k, _l, pattern in LAN_OR_VPN_ONLY if pattern.search(text)}
+        service = rule["service"].strip().lower()
+        if not path.strip("/.*"):  # hele host zonder padbeperking: /if/admin resp. /api/v1/admin staan dan ook open
+            hit |= {k for k, hosts in WHOLE_HOST_SERVICES.items() if _service_host(service) in hosts}
+        for key in hit:
+            found.setdefault(key, []).append(label)
     return found
 
 
@@ -317,6 +331,10 @@ def sync_tailscale(
     known = {
         p.peer_key: p for p in session.scalars(select(NetworkVpnPeer).where(NetworkVpnPeer.source_id == TAILSCALE))
     }
+    seen = {i.peer_key for i in state.peers}
+    for key, gone in known.items():
+        if key not in seen:  # niet meer in een foutloze respons: nooit ``healthy`` blijven melden
+            gone.status, gone.online = "unknown", False
     for info in state.peers:
         peer = known.get(info.peer_key)
         if peer is None:
@@ -344,7 +362,9 @@ def sync_tailscale(
                 ("network_vpn_peer", str(peer.id)),
                 "middel",
                 trace_id,
-                f"De sleutel van {info.name} verloopt binnen {settings.vpn_key_expiry_warning_days} dagen.",
+                f"De sleutel van {info.name} is verlopen."
+                if info.key_expires_at and info.key_expires_at <= now
+                else f"De sleutel van {info.name} verloopt binnen {settings.vpn_key_expiry_warning_days} dagen.",
                 reason_code="sleutel_verloopt",
                 key_expires_at=info.key_expires_at.isoformat() if info.key_expires_at else None,
             )
@@ -434,7 +454,9 @@ def sync_cloudflared(
             entity,
             "middel",
             trace_id,
-            f"Het certificaat van de tunnel verloopt binnen {settings.vpn_key_expiry_warning_days} dagen.",
+            "Het certificaat van de tunnel is verlopen."
+            if state.cert_expires_at and state.cert_expires_at <= now
+            else f"Het certificaat van de tunnel verloopt binnen {settings.vpn_key_expiry_warning_days} dagen.",
             reason_code="sleutel_verloopt",
         )
     prev.expiry_warned = expiring

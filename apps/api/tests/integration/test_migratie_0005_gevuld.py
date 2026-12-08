@@ -746,3 +746,37 @@ def test_terugmigratie_0011_archiveert_dns_samenvattingen_zonder_voorstel(vorige
         assert _revision(eng) == "0010"
     finally:
         eng.dispose()
+
+
+def test_terugmigratie_0012_archiveert_vpn_gegevens_en_herstelt_ze(vorige_versie: Settings) -> None:
+    upgrade(vorige_versie, "0012")
+    eng = create_engine(vorige_versie.database_url)
+    try:
+        with eng.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO network_vpn_peer (id, source_id, peer_key, display_name, online, observed_at, status)"
+                    " VALUES (:id, 'tailscale', 'p-1', 'laptop', true, now(), 'healthy')"
+                ),
+                {"id": uuid.uuid4()},
+            )
+            c.execute(
+                text(
+                    "INSERT INTO network_tunnel_health (id, source_id, tunnel_key, status, observed_at, public_targets)"
+                    " VALUES (:id, 'cloudflared', 'connector', 'degraded', now(), '[\"nas_beheer\"]')"
+                ),
+                {"id": uuid.uuid4()},
+            )
+        with pytest.raises(BackupError, match="VPN-peers en tunnelwaarnemingen"):
+            command.downgrade(alembic_config(vorige_versie), "0011")
+        assert _revision(eng) == "0012"
+        dump = downgrade(vorige_versie, "0011")
+        assert dump is not None and dump.exists()
+        assert _revision(eng) == "0011"
+        upgrade(vorige_versie, "head")
+        assert _revision(eng) == "0012"
+        with eng.connect() as c:
+            assert c.execute(text("SELECT count(*) FROM network_vpn_peer WHERE peer_key='p-1'")).scalar() == 1
+            assert c.execute(text("SELECT count(*) FROM network_tunnel_health")).scalar() == 1
+    finally:
+        eng.dispose()

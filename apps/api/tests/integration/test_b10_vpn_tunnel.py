@@ -242,3 +242,56 @@ def test_stale_observation_is_never_healthy(env: Env) -> None:
     peers, tun = env.get("/vpn/peers").json(), env.get("/tunnels").json()
     assert all(p["status"] != "healthy" for p in peers["items"] + tun["items"])
     assert peers["source"]["reason_code"] == "meting_verouderd"
+
+
+# --- ronde 2: regels zonder hostnaam, verdwenen peers, verlopen sleutel -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("ingress", "doel"),
+    [
+        (
+            [{"hostname": "media.example.org", "service": "http://emby:8096"}, {"service": "https://truenas:443"}],
+            "nas_beheer",
+        ),
+        ([{"path": "/if/admin/.*", "service": "http://authentik"}, {"service": "http_status:404"}], "authentik_beheer"),
+        ([{"hostname": "sso.example.org", "service": "http://authentik-server:9000"}], "authentik_beheer"),
+        ([{"hostname": "hub.example.org", "service": "http://home-control-hub:8080"}], "hub_beheer"),
+    ],
+)
+def test_ingress_rule_without_hostname_or_whole_host_is_high_finding(env: Env, ingress: list[Any], doel: str) -> None:
+    env.cf.ingress = ingress
+    env.run()
+    t = env.get("/tunnels").json()["items"][0]
+    assert t["status"] == "degraded" and [x["doel"] for x in t["public_targets"]] == [doel]
+    assert {f["ernst"] for f in t["findings"]} == {"hoog"}
+
+
+def test_status_only_rules_are_not_public(env: Env) -> None:
+    env.cf.ingress = [{"hostname": "a.example.org", "service": "HTTP_STATUS:503 "}, {"service": "http_status:404"}]
+    env.run()
+    assert env.get("/tunnels").json()["items"][0]["exposes_admin"] is False
+
+
+def test_peer_missing_from_status_is_not_healthy_after_next_sync(env: Env) -> None:
+    env.run()
+    assert {p["status"] for p in env.get("/vpn/peers").json()["items"] if p["online"]} == {"healthy"}
+    env.ts.hidden = {"laptop-sim"}
+    env.run()
+    peers = {p["display_name"]: p for p in env.get("/vpn/peers").json()["items"]}
+    assert peers["laptop-sim"]["status"] == "unknown" and peers["laptop-sim"]["online"] is False
+
+
+def test_peer_with_old_observation_is_not_healthy_while_source_is(env: Env) -> None:
+    env.run()
+    env.q("UPDATE network_vpn_peer SET observed_at = now() - interval '3 days' WHERE display_name = 'laptop-sim'")
+    peers = {p["display_name"]: p for p in env.get("/vpn/peers").json()["items"]}
+    assert env.get("/vpn/peers").json()["source"]["status"] == "healthy"
+    assert peers["laptop-sim"]["status"] == "unknown"
+
+
+def test_expired_key_event_says_expired(env: Env) -> None:
+    env.ts.expiry_days = -1
+    env.run()
+    text_ = env.q("SELECT string_agg(payload::text, ' ') FROM outbox_event WHERE event_type='network.vpn.degraded'")
+    assert "is verlopen" in text_ and "verloopt binnen" not in text_

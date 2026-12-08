@@ -379,9 +379,14 @@ def _vpn_source(session: Session, source_id: str, cap: str, what_nl: str) -> tup
     return row, status, reason
 
 
-def _honest(stored: str, source_status: str) -> str:
+def _honest(stored: str, source_status: str, fresh: bool = True) -> str:
     """Een verouderde of mislukte waarneming is nooit ``healthy`` (V-051)."""
-    return "unknown" if stored == "healthy" and source_status != "healthy" else stored
+    return "unknown" if stored == "healthy" and (source_status != "healthy" or not fresh) else stored
+
+
+def _fresh(observed_at: datetime, row: IntegrationSource) -> bool:
+    """De waarneming hoort bij de laatste foutloze meting van de bron."""
+    return row.last_probe_at is None or ensure_aware(observed_at) >= ensure_aware(row.last_probe_at)
 
 
 def _source_view(source_id: str, row: IntegrationSource, status: str, reason: str) -> dict[str, Any]:
@@ -405,7 +410,7 @@ def vpn_peers(
             {
                 "id": p.peer_key,
                 "display_name": p.display_name,
-                "status": "down" if revoked else _honest(p.status, status),
+                "status": "down" if revoked else _honest(p.status, status, _fresh(p.observed_at, row)),
                 "online": p.online,
                 "last_seen": iso(p.last_seen) if p.last_seen else None,
                 "key_expires_at": iso(p.key_expires_at) if p.key_expires_at else None,

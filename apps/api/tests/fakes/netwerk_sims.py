@@ -312,6 +312,8 @@ class TailscaleFake(_Sim):
         super().__init__(host)
         self.mode = "verbonden"
         self.modes = TAILSCALE_MODES
+        self.expiry_days: float | None = None  # eigen verloop (negatief = al verlopen)
+        self.hidden: set[str] = set()  # peers die uit het antwoord verdwijnen
 
     def _authorized(self, request: httpx.Request) -> bool:
         return True  # de LocalAPI vraagt geen account-sleutel
@@ -323,7 +325,9 @@ class TailscaleFake(_Sim):
         if request.method != "GET" or request.url.path != "/localapi/v0/status":
             return _json(404, {"message": "onbekende route"})
         revoked = self.mode == "ingetrokken"
-        expiry = _iso_in(3 if self.mode == "verlopen_sleutel" else 90)
+        expiry = _iso_in(
+            self.expiry_days if self.expiry_days is not None else 3 if self.mode == "verlopen_sleutel" else 90
+        )
 
         def node(name: str, ip: str, online: bool) -> dict[str, Any]:
             return {
@@ -342,8 +346,12 @@ class TailscaleFake(_Sim):
                 "BackendState": "NeedsLogin" if revoked else "Running",
                 "Self": node("hub-sim", "100.64.0.1", True),
                 "Peer": {
-                    "nodekey:aaaa1111": node("laptop-sim", "100.64.0.2", True),
-                    "nodekey:bbbb2222": node("telefoon-sim", "100.64.0.3", False),
+                    k: v
+                    for k, v in {
+                        "nodekey:aaaa1111": node("laptop-sim", "100.64.0.2", True),
+                        "nodekey:bbbb2222": node("telefoon-sim", "100.64.0.3", False),
+                    }.items()
+                    if v["HostName"] not in self.hidden
                 },
             },
         )
@@ -359,6 +367,7 @@ class CloudflaredFake(_Sim):
         super().__init__(host)
         self.mode = "verbonden"
         self.modes = CLOUDFLARED_MODES
+        self.ingress: list[dict[str, Any]] | None = None  # eigen ingress (proef)
 
     def _authorized(self, request: httpx.Request) -> bool:
         return True  # /ready en /config werken zonder token; een voorgeschakelde proxy mag er een eisen
@@ -386,7 +395,7 @@ class CloudflaredFake(_Sim):
                 ingress.insert(
                     1, {"hostname": "sso.sim.example", "path": "/if/admin/.*", "service": "http://authentik.sim"}
                 )
-            body: dict[str, Any] = {"version": 3, "config": {"ingress": ingress}}
+            body: dict[str, Any] = {"version": 3, "config": {"ingress": self.ingress or ingress}}
             if self.mode == "verlopen_sleutel":
                 body["certExpiresAt"] = _iso_in(3)
             elif self.mode != "publiek_beheerdoel":

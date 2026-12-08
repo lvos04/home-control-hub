@@ -352,9 +352,22 @@ def test_woningzone_bronwissel_en_alleen_uurcijfers(linked, auth, source, sync):
     assert reply.status_code == 501 and "days" not in reply.json()
 
 
-@pytest.mark.parametrize(("start", "doel"), [("0009", "0008"), ("head", "0008"), ("head", "-2")])
+def _stappen_head_tot_0008(settings: Any) -> str:
+    """Relatieve ``--down``-offset van ``head`` naar ``0008``; blijft kloppen bij nieuwe migraties."""
+    from alembic.script import ScriptDirectory
+
+    from integrations.migrations import alembic_config
+
+    script = ScriptDirectory.from_config(alembic_config(settings))
+    return f"-{len(list(script.iterate_revisions('head', '0008')))}"
+
+
+@pytest.mark.parametrize(("start", "doel"), [("0009", "0008"), ("head", "0008"), ("head", "REL")])
 def test_terugmigratie_zonder_precisieverlies(linked, source, sync, start, doel):
     from integrations.migrations import downgrade, upgrade
+
+    if doel == "REL":
+        doel = _stappen_head_tot_0008(linked.app.state.settings)
 
     day = date(2026, 5, 5)
     # Beide richtingen en beide afgesloten dagen volledig gemeten. Alleen de vierde decimaal blokkeert.
