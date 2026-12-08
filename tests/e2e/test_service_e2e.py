@@ -71,6 +71,8 @@ def test_02_auth_and_roles_over_http(stack: Stack) -> None:
     r = httpx.get(f"{stack.hch}/integrations/v1/sso/recovery/overview", headers=stack.token("viewer"))
     assert r.status_code == 403 and r.json()["code"] == "forbidden"
     r = httpx.get(f"{stack.hch}/integrations/v1/network/devices", headers=stack.token("viewer"))
+    assert r.status_code == 200, r.text
+    r = httpx.get(f"{stack.hch}/integrations/v1/network/vpn/peers", headers=stack.token("viewer"))
     assert r.status_code == 501 and r.json()["code"] == "capability_unavailable"
 
 
