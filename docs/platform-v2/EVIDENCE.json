@@ -32,12 +32,12 @@
  {
   "id": "B10-001",
   "status": "Bezig",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "commit 3816636, 8ac9dd9; apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database; apps/api/tests/integration/test_platform_core.py::test_unbuilt_domain_data_is_501_not_empty; review: 935a297, 5c75415, a8bf2a9, 0a6973b",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "commit 3816636, 8ac9dd9; apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database; apps/api/tests/integration/test_platform_core.py::test_unbuilt_domain_data_is_501_not_empty; review: 935a297, 5c75415, a8bf2a9, 0a6973b; S-P5-30: apps/api/tests/unit/test_b10_simulators.py; apps/api/tests/unit/test_catalog_and_contracts.py::test_no_unverified_claims_about_external_apps; tests/e2e/sim_netalertx.py; tests/e2e/sim_adguard.py",
   "blokkade": "Discovery-adapter (NetAlertX, I11) niet gebouwd; LAN-gegevens D03/D11 onbekend — NIET GEVALIDEERD (echte NAS).",
-  "opmerking": "De inventaris noemt NetAlertX, AdGuard Home, Tailscale, Cloudflared en de router. De database kent nieuwe apparaten de klasse 'onbekend' toe en weigert een malwarebevinding zonder bewijs. VERSIE 2: verificatie van de netwerkbronnen en de NetAlertX-koppeling zijn uitgesteld (S-P5-30 en S-P5-31).",
+  "opmerking": "De inventaris noemt NetAlertX, AdGuard Home, Tailscale, Cloudflared en de router. De database kent nieuwe apparaten de klasse 'onbekend' toe en weigert een malwarebevinding zonder bewijs. VERSIE 2: verificatie van de netwerkbronnen en de NetAlertX-koppeling zijn uitgesteld (S-P5-30 en S-P5-31). S-P5-30: API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B10-002",
@@ -191,13 +191,13 @@
  },
  {
   "id": "I11-11-01",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt NetAlertX als te verifiëren. I11 stap 1 beschrijft de beoogde instelling.",
-  "blokkade": "Toegestane subnetten en bewaartermijn voor de adreshistorie instelbaar maken en lokaal toetsen. Daarna het bereik op de NAS met de beheerder verifiëren.",
-  "opmerking": "VERSIE 2: de NetAlertX-instellingen voor bereik en bewaartermijn vallen onder S-P5-30.",
+  "status": "Bezig",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt NetAlertX als te verifiëren. I11 stap 1 beschrijft de beoogde instelling.; S-P5-30: instellingen HCH_NETWORK_ALLOWED_SUBNETS en HCH_NETWORK_HISTORY_RETENTION_DAYS (apps/api/src/integrations/config.py), toets in apps/api/tests/unit/test_b10_simulators.py",
+  "blokkade": "Bewaring en opruiming volgens de termijn volgt in S-P5-31; het bereik op de NAS met de beheerder verifiëren — NIET GEVALIDEERD (echte NAS).",
+  "opmerking": "Lokaal deel (scope en bewaartermijn als instelling, standaard zonder echt subnet): API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I11-11-03",
@@ -231,13 +231,13 @@
  },
  {
   "id": "I12-12-01",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt de AdGuard-API als te verifiëren. I12 stap 1 beschrijft de nulmeting.",
-  "blokkade": "De leesroutes voor resolverstatus en DNS-totalen verifiëren en met een simulator toetsen. Daarna met een pilotapparaat de bestaande DNS-resolutie en terugvalresolver vaststellen.",
-  "opmerking": "VERSIE 2: het vaststellen van de benodigde AdGuard-leesroutes valt onder S-P5-30.",
+  "status": "Bezig",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt de AdGuard-API als te verifiëren. I12 stap 1 beschrijft de nulmeting.; S-P5-30: leesroutes status, stats en filtering/status vastgesteld in ADR-0017; simulator tests/e2e/sim_adguard.py, toets apps/api/tests/unit/test_b10_simulators.py",
+  "blokkade": "Met een pilotapparaat de bestaande DNS-resolutie en terugvalresolver vaststellen en de leesroutes tegen de echte app meten — NIET GEVALIDEERD (echte NAS).",
+  "opmerking": "Lokaal deel (wat de dienst moet kunnen lezen): API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I12-12-04",

@@ -9,6 +9,7 @@ gelezen, met een waarschuwing in de log; daarna vervalt hij.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 from dataclasses import dataclass
@@ -78,6 +79,11 @@ class Settings:
     node_red_data_dir: Path | None = None
     # B11-001: toegestane Node-RED-modules (allowlist voor plugins); alles daarbuiten blokkeert de flow
     node_red_allowed_modules: tuple[str, ...] = ("node-red",)
+    # B10 / I11-11-01: alleen apparaten in deze subnetten (CIDR) worden getoond; leeg (standaard) = niets tonen. Bewust
+    # geen standaardwaarde met een echt subnet. ``network_history_retention_days``: hoe lang MAC- en IP-historie wordt
+    # bewaard (1-365 dagen); de bewaring zelf volgt in S-P5-31 (``housekeeping_step``).
+    network_allowed_subnets: tuple[str, ...] = ()
+    network_history_retention_days: int = 30
     # Bewust GEEN instelling voor vertrouwde proxies: X-Forwarded-*-headers worden nooit gebruikt (uvicorn met
     # proxy_headers=False; B13-003: geen toegang via X-Forwarded-User of vergelijkbare headers).
     worker_interval_s: float = 10.0
@@ -111,6 +117,8 @@ class Settings:
             node_red_sync_interval_s=_int("HCH_NODE_RED_SYNC_INTERVAL_S", 60),
             node_red_data_dir=Path(nr_dir) if (nr_dir := _opt("HCH_NODE_RED_DATA_DIR")) else None,
             node_red_allowed_modules=_modules(_opt("HCH_NODE_RED_ALLOWED_MODULES")),
+            network_allowed_subnets=_subnets(_opt("HCH_NETWORK_ALLOWED_SUBNETS")),
+            network_history_retention_days=_retention_days(_int("HCH_NETWORK_HISTORY_RETENTION_DAYS", 30)),
             worker_interval_s=float(_int("HCH_WORKER_INTERVAL_S", 10)),
             allow_loopback_hub=_bool("HCH_ALLOW_LOOPBACK_HUB"),
         )
@@ -130,6 +138,27 @@ def _modules(raw: str | None) -> tuple[str, ...]:
             raise ValueError(f"HCH_NODE_RED_ALLOWED_MODULES bevat een ongeldige modulenaam: {name!r}")
         names.append(name)
     return tuple(names)
+
+
+def _subnets(raw: str | None) -> tuple[str, ...]:
+    """Komma-gescheiden CIDR-lijst; een ongeldig subnet is een configuratiefout (nooit stilzwijgend negeren)."""
+    out: list[str] = []
+    for part in (raw or "").split(","):
+        if not part.strip():
+            continue
+        try:
+            net = str(ipaddress.ip_network(part.strip(), strict=True))
+        except ValueError as exc:
+            raise ValueError(f"HCH_NETWORK_ALLOWED_SUBNETS bevat een ongeldig subnet: {part.strip()!r}") from exc
+        if net not in out:
+            out.append(net)
+    return tuple(out)
+
+
+def _retention_days(days: int) -> int:
+    if not 1 <= days <= 365:
+        raise ValueError(f"HCH_NETWORK_HISTORY_RETENTION_DAYS moet tussen 1 en 365 liggen, niet {days}")
+    return days
 
 
 def _normalize_url(url: str | None) -> str | None:

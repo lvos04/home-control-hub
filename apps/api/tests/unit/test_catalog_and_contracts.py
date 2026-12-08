@@ -56,6 +56,11 @@ def test_no_unverified_claims_about_external_apps() -> None:
             assert spec.api_verification == "geverifieerd_installatie"
             assert "NIET GEVALIDEERD" in spec.api_verification_ref
             assert "docs/b11/node-red-verificatie.json" in spec.api_verification_ref
+        elif spec.source_id in ("netalertx", "adguard_home"):
+            # S-P5-30: vastgesteld uit de documentatie van upstream; de echte app is niet gemeten
+            assert spec.api_verification == "geverifieerd_docs"
+            assert "ADR-0017" in spec.api_verification_ref
+            assert "NIET GEVALIDEERD (echte NAS)" in spec.api_verification_ref
         else:
             assert spec.api_verification == "te_verifieren", spec.source_id
     nodered = json.loads((REPO_ROOT / "docs/b11/node-red-verificatie.json").read_text(encoding="utf-8"))

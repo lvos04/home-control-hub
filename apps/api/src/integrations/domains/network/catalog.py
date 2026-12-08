@@ -1,4 +1,5 @@
-"""Inventaris B10. Alles ``te_verifieren``: geen API-claims over NetAlertX/AdGuard/Tailscale/Cloudflared."""
+"""Inventaris B10. NetAlertX en AdGuard Home: API vastgesteld uit de documentatie van upstream (ADR-0017), niet tegen de
+echte app. Tailscale, Cloudflared en de router blijven ``te_verifieren``."""
 
 from __future__ import annotations
 
@@ -15,7 +16,10 @@ SOURCES: tuple[SourceSpec, ...] = (
         install_method="custom_app",
         upstream="https://github.com/netalertx/NetAlertX",
         required_decisions=("D03",),
-        api_verification="te_verifieren",
+        api_verification="geverifieerd_docs",
+        api_verification_ref=(
+            "ADR-0017 (NetAlertX v26.11.1, docs/API*.md); gebouwd tegen een simulator; NIET GEVALIDEERD (echte NAS)"
+        ),
         capabilities=(
             cap(
                 "network.devices.read",
@@ -38,7 +42,11 @@ SOURCES: tuple[SourceSpec, ...] = (
         install_method="custom_app",
         upstream="https://github.com/AdguardTeam/AdGuardHome",
         required_decisions=("D03", "D11"),
-        api_verification="te_verifieren",
+        api_verification="geverifieerd_docs",
+        api_verification_ref=(
+            "ADR-0017 (AdGuard Home v1.0.2, openapi/openapi.yaml); gebouwd tegen een simulator; "
+            "NIET GEVALIDEERD (echte NAS)"
+        ),
         capabilities=(
             cap("network.dns.summary.read", "DNS-status en geaggregeerde blokkades", "read", ("B10-003",)),
             cap("network.dns.rule.propose", "Uitzondering/blokregel voorstellen", "propose", ("B10-003",), "R2"),
