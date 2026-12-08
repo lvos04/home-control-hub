@@ -64,7 +64,11 @@ SOURCES: tuple[SourceSpec, ...] = (
         install_method="bestaand",
         upstream="https://tailscale.com/kb/",
         required_decisions=("D03",),
-        api_verification="te_verifieren",
+        api_verification="geverifieerd_docs",
+        api_verification_ref=(
+            "ADR-0019 (Tailscale LocalAPI GET /localapi/v0/status, zonder account-sleutel); gebouwd tegen een "
+            "simulator; NIET GEVALIDEERD (echt account)"
+        ),
         capabilities=(cap("network.vpn.status.read", "VPN-peers en verbindingsstatus", "read", ("B10-005",)),),
         forbidden_nl=("TrueNAS-console alleen via LAN/VPN; nooit publiek (A15).",),
     ),
@@ -78,7 +82,11 @@ SOURCES: tuple[SourceSpec, ...] = (
         install_method="bestaand",
         upstream="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/",
         required_decisions=("D03",),
-        api_verification="te_verifieren",
+        api_verification="geverifieerd_docs",
+        api_verification_ref=(
+            "ADR-0019 (cloudflared metrics GET /ready en /config); gebouwd tegen een simulator; "
+            "NIET GEVALIDEERD (echte tunnel)"
+        ),
         capabilities=(cap("network.tunnel.health.read", "Tunnel-health en certificaatverloop", "read", ("B10-005",)),),
         forbidden_nl=("Geen algemene tunnel naar NAS-beheer, Authentik-admin of geprivilegieerde Hub (I21 stap 2).",),
     ),

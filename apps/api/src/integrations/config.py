@@ -90,6 +90,8 @@ class Settings:
     network_offline_grace_s: int = 300
     # S-P5-32: voorstelroutes voor DNS-regels (gate P2: voorstellen lopen via het beleid van de Hub); uit = 501
     network_proposals_enabled: bool = True
+    # S-P5-34: zoveel dagen vóór het verlopen van een VPN-sleutel of tunnelcertificaat komt er een melding
+    vpn_key_expiry_warning_days: int = 14
     # Bewust GEEN instelling voor vertrouwde proxies: X-Forwarded-*-headers worden nooit gebruikt (uvicorn met
     # proxy_headers=False; B13-003: geen toegang via X-Forwarded-User of vergelijkbare headers).
     worker_interval_s: float = 10.0
@@ -129,6 +131,7 @@ class Settings:
             network_offline_grace_s=_int("HCH_NETWORK_OFFLINE_GRACE_S", 300),
             network_proposals_enabled=(_opt("HCH_NETWORK_PROPOSALS_ENABLED") or "ja").lower()
             in ("1", "true", "ja", "yes"),
+            vpn_key_expiry_warning_days=min(365, max(1, _int("HCH_VPN_KEY_EXPIRY_WARNING_DAYS", 14))),
             worker_interval_s=float(_int("HCH_WORKER_INTERVAL_S", 10)),
             allow_loopback_hub=_bool("HCH_ALLOW_LOOPBACK_HUB"),
         )

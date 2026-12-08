@@ -143,6 +143,11 @@ class NetworkVpnPeer(Base):
     online: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # S-P5-34: ``peer_key`` is een afgeleide id (nooit de sleutel zelf); sleutelverloop is alleen een tijdstip
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown", server_default="unknown")
+    key_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    tailnet_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expiry_warned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
     __table_args__ = (UniqueConstraint("source_id", "peer_key", name="uq_network_vpn_peer_source_key"),)
 
@@ -158,6 +163,9 @@ class NetworkTunnelHealth(Base):
     exposes_admin: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     secret_ref: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # S-P5-34: doelen uit de vaste lijst "alleen via LAN of VPN" die de tunnelinstelling publiek zou maken
+    public_targets: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    expiry_warned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
     __table_args__ = (
         CheckConstraint("status IN ('healthy','degraded','down','unknown')", name="status"),

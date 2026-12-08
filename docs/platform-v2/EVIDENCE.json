@@ -71,13 +71,13 @@
  },
  {
   "id": "B10-005",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/models.py (NetworkVpnPeer en NetworkTunnelHealth). apps/api/tests/integration/test_platform_core.py::test_unbuilt_domain_data_is_501_not_empty toetst de 501 van de tunnelroute. De toegangsproef staat open.",
-  "blokkade": "Tailscale- en Cloudflared-status uitlezen en tunneluitval en ingetrokken toegang simuleren. Daarna met het echte account en de tunnel op het NAS-netwerk bevestigen dat de beheerconsole uitsluitend via LAN of VPN bereikbaar is.",
-  "opmerking": "Het schema kent VPN-peers, tunnelstatus en een kluisverwijzing voor tunnelgeheimen. De beide statusroutes geven 501. VERSIE 2: de leesadapters en de bewaking van VPN en tunnels zijn uitgesteld (S-P5-34).",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py; GET /integrations/v1/network/vpn/peers en /tunnels in apps/api/src/integrations/domains/network/router.py; vpn.py; ADR-0019; migratie 0012",
+  "blokkade": "Tailscale en Cloudflared met een echt account en de echte tunnel uitlezen en op het NAS-netwerk bevestigen dat de beheerconsole alleen via LAN of VPN bereikbaar is.",
+  "opmerking": "VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B10-006",
@@ -261,13 +261,13 @@
  },
  {
   "id": "I21-21-05",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/models.py bevat NetworkTunnelHealth met status en vervaldatum. I21 stap 5 beschrijft de meldproef.",
-  "blokkade": "Uitval- en verloopmeldingen voor de tunnel bouwen en simuleren. Daarna met de echte tunnel en het bijbehorende account de status en melding op de NAS verifiëren.",
-  "opmerking": "VERSIE 2: de melding bij tunneluitval of een naderende vervaldatum valt onder S-P5-34.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py::test_key_expiring_within_threshold_emits_one_event_and_is_not_healthy; ::test_tunnel_gone_is_down_with_event_once",
+  "blokkade": "Met de echte tunnel en het account de uitval- en verloopmelding op de NAS verifiëren.",
+  "opmerking": "VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "EX16",
@@ -361,13 +361,13 @@
  },
  {
   "id": "EX34",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
-  "bewijs": "De testmatrix beschrijft EX34. Commit 3816636, apps/api/src/integrations/domains/network/router.py registreert de VPN- en tunnelroutes als ongebouwd.",
-  "blokkade": "Met simulators toetsen welke status en melding volgen op het intrekken van toegang. Daarna met het echte account en de tunnel verifiëren dat externe beheertoegang gesloten is en lokale toegang werkt.",
-  "opmerking": "VERSIE 2: de proef met ingetrokken toegang wacht op VPN- en tunnelbewaking uit S-P5-34.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py::test_revoked_access_is_down_with_event_never_healthy; ::test_tunnel_exposing_admin_target_gives_high_finding_and_no_internet_probe",
+  "blokkade": "Met het echte account verifiëren dat externe beheertoegang gesloten is en lokale toegang werkt.",
+  "opmerking": "VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "C1.3-HCH-01",

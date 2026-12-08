@@ -33,6 +33,7 @@ from .domains.energy.readings import LIVE_MAX_AGE
 from .domains.energy.usage_sync import sync_usage
 from .domains.network import dns as network_dns
 from .domains.network import ingest as network_ingest
+from .domains.network import vpn as network_vpn
 from .domains.sso import authaudit
 from .domains.sso.authentik.client import AuthentikError, client_from_source
 from .domains.sso.service import close_expired_activations
@@ -79,6 +80,10 @@ class WorkerState:
             "network_sync_failed": 0,
             "dns_syncs": 0,
             "dns_sync_failed": 0,
+            "vpn_syncs": 0,
+            "vpn_sync_failed": 0,
+            "tunnel_syncs": 0,
+            "tunnel_sync_failed": 0,
         }
     )
 
@@ -212,6 +217,23 @@ class Worker:
             s.commit()
         if dns_result is not None:
             self.state.stats["dns_syncs" if dns_result.ok else "dns_sync_failed"] += 1
+        # Tailscale en Cloudflared (S-P5-34): alleen lezen; elk met eigen sessie zodat de een de ander niet blokkeert
+        for name, run in (
+            ("vpn", lambda s, n, t: network_vpn.sync_tailscale(s, self.settings, self.transport, n, t)),
+            (
+                "tunnel",
+                lambda s, n, t: network_vpn.sync_cloudflared(s, self.settings, self.vault, self.transport, n, t),
+            ),
+        ):
+            try:
+                with self.db.sessions() as s:
+                    res = run(s, utcnow(), str(uuid.uuid4()))
+                    s.commit()
+                if res is not None:
+                    self.state.stats[f"{name}_syncs" if res.ok else f"{name}_sync_failed"] += 1
+            except Exception as exc:
+                self.state.stats[f"{name}_sync_failed"] += 1
+                log.warning("%s-stap mislukt (%s)", name, type(exc).__name__)
 
     def energy_step(self, now: float) -> bool:
         if now >= self.state.next_energy_sync:

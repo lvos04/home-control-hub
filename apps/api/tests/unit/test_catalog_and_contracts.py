@@ -61,6 +61,10 @@ def test_no_unverified_claims_about_external_apps() -> None:
             assert spec.api_verification == "geverifieerd_docs"
             assert "ADR-0017" in spec.api_verification_ref
             assert "NIET GEVALIDEERD (echte NAS)" in spec.api_verification_ref
+        elif spec.source_id in ("tailscale", "cloudflared"):
+            # S-P5-34: leesroutes vastgesteld in ADR-0019; echt account en echte tunnel zijn niet gemeten
+            assert spec.api_verification == "geverifieerd_docs"
+            assert "ADR-0019" in spec.api_verification_ref and "NIET GEVALIDEERD" in spec.api_verification_ref
         else:
             assert spec.api_verification == "te_verifieren", spec.source_id
     nodered = json.loads((REPO_ROOT / "docs/b11/node-red-verificatie.json").read_text(encoding="utf-8"))

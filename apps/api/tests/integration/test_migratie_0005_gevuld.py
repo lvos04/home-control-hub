@@ -670,6 +670,15 @@ def test_sso_voorstellen_en_noodtoegang_blijven_gelijk_bij_0006(vorige_versie: S
                     "rollback_ttl_s",
                     "previous_state",
                 ],
+                # 0012: status, sleutelverloop en publieke doelen van VPN-peers en tunnels
+                "network_vpn_peer": [
+                    *columns["network_vpn_peer"],
+                    "status",
+                    "key_expires_at",
+                    "tailnet_address",
+                    "expiry_warned",
+                ],
+                "network_tunnel_health": [*columns["network_tunnel_health"], "public_targets", "expiry_warned"],
             }
             assert _columns(eng) == (nieuw if revision == head_revision(settings) else columns)
             assert _differences(before, _measure(eng, columns)) == []

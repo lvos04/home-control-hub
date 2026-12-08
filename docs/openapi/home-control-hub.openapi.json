@@ -6431,25 +6431,22 @@
     },
     "/integrations/v1/network/tunnels": {
       "get": {
-        "operationId": "endpoint_integrations_v1_network_tunnels_get",
+        "operationId": "tunnels_integrations_v1_network_tunnels_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Endpoint Integrations V1 Network Tunnels Get",
+                  "title": "Response Tunnels Integrations V1 Network Tunnels Get",
                   "type": "object"
                 }
               }
             },
             "description": "Successful Response"
-          },
-          "501": {
-            "description": "capability_unavailable"
           }
         },
-        "summary": "network.tunnel.health.read (nog niet gebouwd → 501 capability_unavailable)",
+        "summary": "Tunnelstatus uit Cloudflared (B10-005): status, certificaatverloop, beheerdoelen",
         "tags": [
           "network"
         ]
@@ -6457,25 +6454,22 @@
     },
     "/integrations/v1/network/vpn/peers": {
       "get": {
-        "operationId": "endpoint_integrations_v1_network_vpn_peers_get",
+        "operationId": "vpn_peers_integrations_v1_network_vpn_peers_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Endpoint Integrations V1 Network Vpn Peers Get",
+                  "title": "Response Vpn Peers Integrations V1 Network Vpn Peers Get",
                   "type": "object"
                 }
               }
             },
             "description": "Successful Response"
-          },
-          "501": {
-            "description": "capability_unavailable"
           }
         },
-        "summary": "network.vpn.status.read (nog niet gebouwd → 501 capability_unavailable)",
+        "summary": "VPN-peers uit Tailscale (B10-005): status, sleutelverloop, observed_at",
         "tags": [
           "network"
         ]

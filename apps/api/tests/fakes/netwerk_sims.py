@@ -19,6 +19,7 @@ import asyncio
 import base64
 import copy
 import json
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -44,6 +45,7 @@ class _Sim:
     def __init__(self, host: str) -> None:
         self.host = host
         self.mode = "normaal"
+        self.modes: tuple[str, ...] = MODES
         self.requests: list[tuple[str, str]] = []
 
     def _authorized(self, request: httpx.Request) -> bool:  # pragma: no cover - overschreven
@@ -291,6 +293,108 @@ class AdGuardFake(_Sim):
         return _json(404, {"message": "onbekende route"})
 
 
+TAILSCALE_MODES = ("verbonden", "verlopen_sleutel", "ingetrokken", "storing", "time_out")
+CLOUDFLARED_MODES = ("verbonden", "verlopen_sleutel", "tunnel_weg", "publiek_beheerdoel", "storing", "time_out")
+#: verzonnen testgeheim: de dienst bewaart het alleen in de kluis; het mag nergens in antwoord of log voorkomen
+CLOUDFLARED_TOKEN = "sim-tunnel-token-GEHEIM-4711"
+
+
+def _iso_in(days: float) -> str:
+    return (datetime.now(UTC) + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class TailscaleFake(_Sim):
+    """Tailscale LocalAPI ``GET /localapi/v0/status`` (alleen lezen, zonder account-sleutel; ADR-0019).
+
+    ``ingetrokken``: ``BackendState: NeedsLogin`` en alle sleutels ``Expired``."""
+
+    def __init__(self, host: str = "tailscale.sim") -> None:
+        super().__init__(host)
+        self.mode = "verbonden"
+        self.modes = TAILSCALE_MODES
+
+    def _authorized(self, request: httpx.Request) -> bool:
+        return True  # de LocalAPI vraagt geen account-sleutel
+
+    def _unauthorized(self) -> httpx.Response:  # pragma: no cover - nooit nodig
+        return _json(403, {})
+
+    def _route(self, request: httpx.Request) -> httpx.Response:
+        if request.method != "GET" or request.url.path != "/localapi/v0/status":
+            return _json(404, {"message": "onbekende route"})
+        revoked = self.mode == "ingetrokken"
+        expiry = _iso_in(3 if self.mode == "verlopen_sleutel" else 90)
+
+        def node(name: str, ip: str, online: bool) -> dict[str, Any]:
+            return {
+                "HostName": name,
+                "TailscaleIPs": [ip],
+                "Online": online and not revoked,
+                "LastSeen": _iso_in(0),
+                "KeyExpiry": expiry,
+                "Expired": revoked,
+            }
+
+        return _json(
+            200,
+            {
+                "Version": "1.80.0-sim",
+                "BackendState": "NeedsLogin" if revoked else "Running",
+                "Self": node("hub-sim", "100.64.0.1", True),
+                "Peer": {
+                    "nodekey:aaaa1111": node("laptop-sim", "100.64.0.2", True),
+                    "nodekey:bbbb2222": node("telefoon-sim", "100.64.0.3", False),
+                },
+            },
+        )
+
+
+class CloudflaredFake(_Sim):
+    """Cloudflared-connector: ``GET /ready`` (metrics-server) en ``GET /config`` (ingress). Alleen lezen.
+
+    Het certificaatverloop is geen bekende leesroute van upstream; de simulator geeft het als optioneel veld
+    ``certExpiresAt`` (NIET GEVALIDEERD, ADR-0019). Een ingesteld token wordt nooit teruggegeven of gelogd."""
+
+    def __init__(self, host: str = "cloudflared.sim") -> None:
+        super().__init__(host)
+        self.mode = "verbonden"
+        self.modes = CLOUDFLARED_MODES
+
+    def _authorized(self, request: httpx.Request) -> bool:
+        return True  # /ready en /config werken zonder token; een voorgeschakelde proxy mag er een eisen
+
+    def _unauthorized(self) -> httpx.Response:  # pragma: no cover - nooit nodig
+        return _json(403, {})
+
+    def _route(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.method != "GET":
+            return _json(405, {"message": "alleen lezen in de simulator"})
+        if path == "/ready":
+            down = self.mode == "tunnel_weg"
+            return _json(
+                503 if down else 200,
+                {"status": 503 if down else 200, "readyConnections": 0 if down else 4, "connectorId": "sim-connector"},
+            )
+        if path == "/config":
+            ingress: list[dict[str, Any]] = [
+                {"hostname": "media.sim.example", "service": "http://emby.sim:8096"},
+                {"service": "http_status:404"},
+            ]
+            if self.mode == "publiek_beheerdoel":
+                ingress.insert(1, {"hostname": "truenas.sim.example", "service": "https://truenas.sim:443"})
+                ingress.insert(
+                    1, {"hostname": "sso.sim.example", "path": "/if/admin/.*", "service": "http://authentik.sim"}
+                )
+            body: dict[str, Any] = {"version": 3, "config": {"ingress": ingress}}
+            if self.mode == "verlopen_sleutel":
+                body["certExpiresAt"] = _iso_in(3)
+            elif self.mode != "publiek_beheerdoel":
+                body["certExpiresAt"] = _iso_in(90)
+            return _json(200, body)
+        return _json(404, {"message": "onbekende route"})
+
+
 def asgi_app(fake: _Sim) -> Any:
     """De nep als ASGI-app (uvicorn, E2E) plus ``/sim/state`` (``{"mode": ...}``) en ``/sim/requests``."""
 
@@ -306,8 +410,8 @@ def asgi_app(fake: _Sim) -> Any:
         path, qs = scope["path"], scope.get("query_string", b"").decode()
         if path == "/sim/state" and scope["method"] == "POST":
             mode = json.loads(body or b"{}").get("mode")
-            if mode not in MODES:
-                await _send(send, 400, {"detail": f"mode moet een van {MODES} zijn"})
+            if mode not in fake.modes:
+                await _send(send, 400, {"detail": f"mode moet een van {fake.modes} zijn"})
                 return
             fake.mode = mode
             await _send(send, 200, {"mode": fake.mode})

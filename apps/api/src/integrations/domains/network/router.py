@@ -1,4 +1,4 @@
-"""B10-routes: apparaten (S-P5-31), DNS-samenvatting en DNS-voorstellen (S-P5-32); de rest geeft nog een eerlijke 501."""
+"""B10-routes: apparaten (S-P5-31), DNS (S-P5-32), verkeer (S-P5-33), VPN en tunnels (S-P5-34); de rest geeft nog een eerlijke 501."""
 
 from __future__ import annotations
 
@@ -19,19 +19,25 @@ from ...security.auth import Principal, require_admin_or_operator, require_reade
 from ...sources import effective_probe
 from ...timeutil import ensure_aware, iso
 from ..common import domain_router
-from . import proposals
+from . import proposals, vpn
 from .adguard import SOURCE_ID as DNS_SOURCE_ID
 from .catalog import SOURCES
 from .dns import FALLBACK_NL
-from .models import NetworkAddressObservation, NetworkDevice, NetworkDiscoveryEvent, NetworkDnsQueryAggregate
+from .models import (
+    NetworkAddressObservation,
+    NetworkDevice,
+    NetworkDiscoveryEvent,
+    NetworkDnsQueryAggregate,
+    NetworkSecurityFinding,
+    NetworkTunnelHealth,
+    NetworkVpnPeer,
+)
 from .netalertx import SOURCE_ID
 
 router = domain_router(
     "network",
     SOURCES,
     {
-        "/vpn/peers": ("network.vpn.status.read", ("B10-005",)),
-        "/tunnels": ("network.tunnel.health.read", ("B10-005",)),
         "/findings": ("network.findings.read", ("B10-006",)),
     },
 )
@@ -352,3 +358,98 @@ def traffic(
         "observed_at": iso(row.last_probe_at) if row is not None else None,
     }
     return result
+
+
+#: rollen die het volledige tailnet-adres en de hostnamen van tunnelregels mogen zien; een viewer krijgt een samenvatting
+ADDRESS_ROLES = frozenset({"admin", "operator"})
+
+
+def mask_address(address: str | None) -> str | None:
+    return None if address is None else address.split(".")[0] + ".*.*.*" if "." in address else "****"
+
+
+def _vpn_source(session: Session, source_id: str, cap: str, what_nl: str) -> tuple[IntegrationSource, str, str]:
+    """501 met reden zolang de bron niet is ingesteld en aan staat; nooit een lege lijst als antwoord."""
+    row = session.get(IntegrationSource, source_id)
+    if row is None or not row.base_url or not row.enabled:
+        raise capability_unavailable(
+            cap, f"{what_nl} is nog niet als bron ingesteld of staat uit; stel het adres van de bron in (zie ADR-0019)."
+        )
+    status, reason = effective_probe(row)
+    return row, status, reason
+
+
+def _honest(stored: str, source_status: str) -> str:
+    """Een verouderde of mislukte waarneming is nooit ``healthy`` (V-051)."""
+    return "unknown" if stored == "healthy" and source_status != "healthy" else stored
+
+
+def _source_view(source_id: str, row: IntegrationSource, status: str, reason: str) -> dict[str, Any]:
+    return {"source_id": source_id, "status": status, "reason_code": reason, "observed_at": iso(row.last_probe_at)}
+
+
+@router.get("/vpn/peers", summary="VPN-peers uit Tailscale (B10-005): status, sleutelverloop, observed_at")
+def vpn_peers(
+    session: Session = Depends(get_session), principal: Principal = Depends(require_reader)
+) -> dict[str, Any]:
+    row, status, reason = _vpn_source(session, vpn.TAILSCALE, "network.vpn.status.read", "Tailscale")
+    full = principal.has_any(ADDRESS_ROLES)
+    peers = session.scalars(
+        select(NetworkVpnPeer).where(NetworkVpnPeer.source_id == vpn.TAILSCALE).order_by(NetworkVpnPeer.display_name)
+    )
+    revoked = bool((row.last_probe_detail or {}).get("access_revoked"))
+    return {
+        "source": _source_view(vpn.TAILSCALE, row, status, reason),
+        "access_revoked": revoked,
+        "items": [
+            {
+                "id": p.peer_key,
+                "display_name": p.display_name,
+                "status": "down" if revoked else _honest(p.status, status),
+                "online": p.online,
+                "last_seen": iso(p.last_seen) if p.last_seen else None,
+                "key_expires_at": iso(p.key_expires_at) if p.key_expires_at else None,
+                "tailnet_address": p.tailnet_address if full else mask_address(p.tailnet_address),
+                "address_masked": not full,
+                "observed_at": iso(p.observed_at),
+            }
+            for p in peers
+        ],
+    }
+
+
+@router.get("/tunnels", summary="Tunnelstatus uit Cloudflared (B10-005): status, certificaatverloop, beheerdoelen")
+def tunnels(session: Session = Depends(get_session), principal: Principal = Depends(require_reader)) -> dict[str, Any]:
+    row, status, reason = _vpn_source(session, vpn.CLOUDFLARED, "network.tunnel.health.read", "Cloudflared")
+    full = principal.has_any(ADDRESS_ROLES)
+    out = []
+    for t in session.scalars(select(NetworkTunnelHealth).where(NetworkTunnelHealth.source_id == vpn.CLOUDFLARED)):
+        findings = [
+            {
+                "ernst": f.severity,
+                "doel": f.evidence[0]["doel"],
+                "doel_nl": vpn.TARGET_LABELS.get(f.evidence[0]["doel"], f.evidence[0]["doel"]),
+                "uitleg_nl": "Dit beheerdoel hoort alleen via LAN of VPN bereikbaar te zijn.",
+                **({"hostnamen": f.evidence[0].get("hostnamen", [])} if full else {}),
+            }
+            for f in session.scalars(
+                select(NetworkSecurityFinding).where(
+                    NetworkSecurityFinding.detected_by == vpn.DETECTED_BY, NetworkSecurityFinding.status == "open"
+                )
+            )
+            if f.evidence and f.evidence[0].get("doel") in t.public_targets
+        ]
+        out.append(
+            {
+                "id": t.tunnel_key,
+                "status": _honest(t.status, status),
+                "reason_code": t.reason_code,
+                "cert_expires_at": iso(t.cert_expires_at) if t.cert_expires_at else None,
+                "exposes_admin": t.exposes_admin,
+                "public_targets": [{"doel": k, "doel_nl": vpn.TARGET_LABELS.get(k, k)} for k in t.public_targets],
+                "findings": findings,
+                "secret_ref": t.secret_ref,  # alleen de kluisverwijzing, nooit het geheim
+                "observed_at": iso(t.observed_at),
+            }
+        )
+    return {"source": _source_view(vpn.CLOUDFLARED, row, status, reason), "items": out}

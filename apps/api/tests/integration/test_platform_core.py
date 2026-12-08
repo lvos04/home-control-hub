@@ -285,7 +285,7 @@ def test_connector_apply_needs_key_and_a_real_execution_request(paired_client: A
 @pytest.mark.parametrize(
     "path",
     [
-        "/integrations/v1/network/tunnels",
+        "/integrations/v1/network/findings",
     ],
 )
 def test_unbuilt_domain_data_is_501_not_empty(paired_client: Any, auth: Any, path: str) -> None:
