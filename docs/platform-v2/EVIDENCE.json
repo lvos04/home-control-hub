@@ -62,7 +62,7 @@
  {
   "id": "B10-004",
   "status": "Bezig",
-  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-33: apps/api/tests/integration/test_b10_traffic.py; GET /integrations/v1/network/traffic in apps/api/src/integrations/domains/network/router.py",
   "blokkade": "Op de NAS vaststellen welke bestemmingen en bandbreedte een host- of routerbron werkelijk rapporteert; zolang die bron ontbreekt is alles per app of apparaat niet_beschikbaar.",
   "opmerking": "Verkeersdiagnose met labels gebouwd op DNS-gegevens uit de simulator. NIET GEVALIDEERD: echte gegevens; bandbreedte per app is niet beschikbaar zonder host- of routerbron.",
@@ -81,13 +81,13 @@
  },
  {
   "id": "B10-006",
-  "status": "Niet gestart",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "commit 3816636, 8ac9dd9; apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database",
-  "blokkade": "Bevindingen met bewijs koppelen aan Hub-voorstellen met terugdraaiplan. Toets lokaal dat een voorstel dat de eigen toegang afsluit wordt geweigerd en dat overige maatregelen goedkeuring vereisen. Daarna op de NAS de goedkeurings- en herstelproef voor het netwerk uitvoeren.",
-  "opmerking": "De database eist risicoklasse R2 of R3 en een onafhankelijke toets. De databasetest weigert een voorstel met klasse R1. VERSIE 2: netwerkbevindingen en hun goedkeuringsstroom zijn uitgesteld (S-P5-35).",
+  "status": "Bezig",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-35: apps/api/tests/integration/test_b10_findings.py; GET /integrations/v1/network/findings, POST /integrations/v1/network/findings/<id>/review en /findings/<id>/proposals in apps/api/src/integrations/domains/network/router.py; findings.py; zelfbescherming in proposals.py; ADR-0020",
+  "blokkade": "Op de NAS met echte apparaten de bevindingen controleren en de goedkeurings- en herstelproef voor een netwerkmaatregel via de executor uitvoeren.",
+  "opmerking": "Bevindingen en voorstellen getest tegen simulators en de echte Hub-code (interop). NIET GEVALIDEERD: echte apparaten en echte uitvoering via de executor op de NAS.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B11-001",
@@ -232,7 +232,7 @@
  {
   "id": "I12-12-01",
   "status": "Bezig",
-  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt de AdGuard-API als te verifiëren. I12 stap 1 beschrijft de nulmeting.; S-P5-30: leesroutes status, stats en filtering/status vastgesteld in ADR-0017; simulator tests/e2e/sim_adguard.py, toets apps/api/tests/unit/test_b10_simulators.py",
   "blokkade": "Met een pilotapparaat de bestaande DNS-resolutie en terugvalresolver vaststellen en de leesroutes tegen de echte app meten — NIET GEVALIDEERD (echte NAS).",
   "opmerking": "Lokaal deel (wat de dienst moet kunnen lezen): API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",

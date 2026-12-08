@@ -18,6 +18,17 @@ from pathlib import Path
 DEFAULT_PORT = 30420
 DEFAULT_DATA_DIR = "/appdata"
 DEFAULT_DB_URL = "postgresql+psycopg://hch@/hch?host=/tmp/hch-pg"
+#: S-P5-35 (B10-006): drempels van de regelgebaseerde bevindingen: naam -> (standaard, minimum, maximum). Instellen via
+#: ``HCH_FINDING_<NAAM>`` (de beheerder van de Custom App) of ``PUT /network/findings/thresholds`` (alleen ``admin``).
+FINDING_THRESHOLDS: dict[str, tuple[int, int, int]] = {
+    "nieuw_apparaat_venster_uren": (24, 1, 720),
+    "leerperiode_uren": (24, 0, 720),
+    "nacht_begin_uur": (0, 0, 23),
+    "nacht_eind_uur": (6, 0, 23),
+    "dns_sprong_procent": (100, 10, 10000),
+    "dns_sprong_minimum": (50, 1, 10_000_000),
+    "sleutel_verloop_dagen": (14, 1, 365),
+}
 
 
 def _int(name: str, default: int) -> int:
@@ -92,6 +103,11 @@ class Settings:
     network_proposals_enabled: bool = True
     # S-P5-34: zoveel dagen vóór het verlopen van een VPN-sleutel of tunnelcertificaat komt er een melding
     vpn_key_expiry_warning_days: int = 14
+    # S-P5-35: drempels (alleen afwijkingen van FINDING_THRESHOLDS), tijdzone van het nachtvenster en extra adressen
+    # (IP, CIDR of hostnaam: NAS, gateway) die een maatregelvoorstel nooit mag raken (zelfbescherming, ADR-0020)
+    finding_thresholds: tuple[tuple[str, int], ...] = ()
+    network_timezone: str = "Europe/Amsterdam"
+    network_protected_hosts: tuple[str, ...] = ()
     # Bewust GEEN instelling voor vertrouwde proxies: X-Forwarded-*-headers worden nooit gebruikt (uvicorn met
     # proxy_headers=False; B13-003: geen toegang via X-Forwarded-User of vergelijkbare headers).
     worker_interval_s: float = 10.0
@@ -132,6 +148,15 @@ class Settings:
             network_proposals_enabled=(_opt("HCH_NETWORK_PROPOSALS_ENABLED") or "ja").lower()
             in ("1", "true", "ja", "yes"),
             vpn_key_expiry_warning_days=min(365, max(1, _int("HCH_VPN_KEY_EXPIRY_WARNING_DAYS", 14))),
+            finding_thresholds=tuple(
+                (k, min(hi, max(lo, _int(f"HCH_FINDING_{k.upper()}", d))))
+                for k, (d, lo, hi) in FINDING_THRESHOLDS.items()
+                if _opt(f"HCH_FINDING_{k.upper()}")
+            ),
+            network_timezone=_opt("HCH_NETWORK_TIMEZONE") or "Europe/Amsterdam",
+            network_protected_hosts=tuple(
+                h.strip() for h in (_opt("HCH_NETWORK_PROTECTED_HOSTS") or "").split(",") if h.strip()
+            ),
             worker_interval_s=float(_int("HCH_WORKER_INTERVAL_S", 10)),
             allow_loopback_hub=_bool("HCH_ALLOW_LOOPBACK_HUB"),
         )

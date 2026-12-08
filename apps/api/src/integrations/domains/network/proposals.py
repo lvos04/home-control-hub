@@ -8,6 +8,7 @@ De weigeringen zitten hier in de dienstlaag (V-065): een uitgeschakelde knop in 
 
 from __future__ import annotations
 
+import ipaddress
 import re
 import uuid
 from contextlib import suppress
@@ -74,16 +75,82 @@ def normalize_pattern(raw: str) -> str:
     return name
 
 
+#: S-P5-35: alle bronnen van het netwerkdomein (resolver, detectie, VPN en tunnel, router): hun adres is nooit een doel
+PROTECTED_SOURCES = (SOURCE_ID, NETALERTX_ID, "tailscale", "cloudflared", "router")
+#: vaste netten die nooit een doel zijn: loopback en de adressen van Tailscale (CGNAT-bereik en de eigen IPv6-ULA)
+FIXED_PROTECTED = ("127.0.0.0/8", "::1/128", "100.64.0.0/10", "fd7a:115c:a1e0::/48")
+
+
 def protected_hosts(request_host: str | None, settings: Settings, hub_url: str | None, session: Session) -> set[str]:
-    """Namen waarvan blokkeren de eigen toegang van de aanvrager, de Hub of de bronnen van deze dienst afsnijdt."""
-    urls = [settings.hub_url, hub_url]
-    for sid in (SOURCE_ID, NETALERTX_ID):
+    """Namen waarvan blokkeren de eigen toegang van de aanvrager, de Hub, de NAS of de bronnen van deze dienst
+    (resolver, VPN, tunnel) afsnijdt; plus de adressen uit ``HCH_NETWORK_PROTECTED_HOSTS``."""
+    urls = [settings.hub_url, hub_url, settings.public_url]
+    for sid in PROTECTED_SOURCES:
         row = session.get(IntegrationSource, sid)
         urls.append(row.base_url if row else None)
-    hosts = {urlsplit(u).hostname for u in urls if u}
+    hosts: set[str | None] = set()
+    for u in urls:
+        with suppress(ValueError):  # een misvormd adres levert geen naam op, maar ook geen 500
+            hosts.add(urlsplit(u).hostname if u else None)
     with suppress(ValueError):  # misvormde Host-header (bv. "[bad"): overslaan, geen 500
         hosts.add(urlsplit("//" + request_host).hostname if request_host else None)
+    hosts.update(settings.network_protected_hosts)
     return {h.lower().rstrip(".") for h in hosts if h}
+
+
+Target = ipaddress.IPv4Network | ipaddress.IPv6Network | str
+_MAC = re.compile(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
+
+
+def normalize_target(raw: str) -> Target:
+    """Doel van een maatregel: IPv4/IPv6-adres of -net (ook ``[..]``, zone, poort en IPv4-in-IPv6), MAC (``mac:``)
+    of hostnaam (kleine letters, zonder punt aan het eind). Iets anders geeft 422."""
+    t = raw.strip().lower()
+    if t.startswith("[") and "]" in t:
+        t = t[1 : t.index("]")]
+    elif t.count(":") == 1:  # host:poort of ipv4:poort
+        t = t.split(":", 1)[0]
+    t = t.split("%", 1)[0].rstrip(".")
+    try:
+        net: ipaddress.IPv4Network | ipaddress.IPv6Network = ipaddress.ip_network(t, strict=False)
+    except ValueError:
+        pass
+    else:
+        mapped = net.network_address.ipv4_mapped if isinstance(net, ipaddress.IPv6Network) else None
+        if mapped is not None and net.prefixlen >= 96:
+            return ipaddress.ip_network(f"{mapped}/{net.prefixlen - 96}")
+        return net
+    if _MAC.match(t.replace("-", ":")):
+        return "mac:" + t.replace("-", ":")
+    if HOST_RE.match(t) or _LABEL.match(t):
+        return t
+    raise ApiError(
+        422, "validation_error", "Geef als doel een IP-adres, net, MAC-adres of hostnaam op.", {"veld": "doel"}
+    )
+
+
+def protected_targets(
+    request_host: str | None, client_ip: str | None, settings: Settings, hub_url: str | None, session: Session
+) -> list[Target]:
+    """De zelfbeschermingslijst als doelen: aanvrager (Host én client-IP), Hub, NAS, resolver, VPN, tunnel, router."""
+    out: list[Target] = []
+    for raw in [*protected_hosts(request_host, settings, hub_url, session), client_ip, *FIXED_PROTECTED]:
+        if raw:
+            with suppress(ApiError):
+                out.append(normalize_target(raw))
+    return out
+
+
+def protected_hit(target: Target, protected: list[Target]) -> Target | None:
+    """Het eerste beschermde doel dat deze maatregel zou raken: overlappende netten (een breed net raakt alles erin),
+    dezelfde MAC, of een naam die gelijk is aan of boven een beschermde naam ligt."""
+    for p in protected:
+        if isinstance(target, str) or isinstance(p, str):
+            if isinstance(target, str) and isinstance(p, str) and covers(target, p):
+                return p
+        elif target.version == p.version and target.overlaps(p):
+            return p
+    return None
 
 
 def covers(pattern: str, host: str) -> bool:
@@ -107,6 +174,8 @@ def create(
     transport: httpx.BaseTransport | None,
     request_host: str | None,
     hub_url: str | None,
+    finding_id: uuid.UUID | None = None,
+    evidence_ids: list[str] | None = None,
 ) -> tuple[int, dict[str, Any]]:
     from .models import NetworkBlockRule, NetworkPolicyChange
 
@@ -158,6 +227,7 @@ def create(
     change = NetworkPolicyChange(
         id=uuid.uuid4(),
         block_rule_id=block.id,
+        finding_id=finding_id,
         action_kind="dns_rule",
         risk_class=RISK_CLASS,
         status="voorstel",
@@ -196,7 +266,7 @@ def create(
             "reason": body.reason,
             "actor": {"type": principal.actor_type, "id": principal.audit_id},
             "expected_version": None,
-            "evidence_ids": [],
+            "evidence_ids": evidence_ids or [],
             "expires_in_seconds": EXPIRES_S,
             "risk_claim": RISK_CLASS,
         },

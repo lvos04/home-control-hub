@@ -1432,6 +1432,69 @@
         "title": "MappingIn",
         "type": "object"
       },
+      "Measure": {
+        "additionalProperties": false,
+        "properties": {
+          "doel": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doel"
+          },
+          "maatregel": {
+            "enum": [
+              "apparaat_blokkeren",
+              "dns_regel",
+              "firewall"
+            ],
+            "title": "Maatregel",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "rollback_plan": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Rollback Plan",
+            "type": "string"
+          },
+          "rollback_ttl_s": {
+            "maximum": 604800.0,
+            "minimum": 60.0,
+            "title": "Rollback Ttl S",
+            "type": "integer"
+          },
+          "scope": {
+            "default": "pilot",
+            "enum": [
+              "pilot",
+              "kinderprofiel",
+              "netwerkbreed"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "maatregel",
+          "reason",
+          "rollback_plan",
+          "rollback_ttl_s"
+        ],
+        "title": "Measure",
+        "type": "object"
+      },
       "MeterItem": {
         "properties": {
           "id": {
@@ -2045,6 +2108,37 @@
         "title": "RestoreCheckIn",
         "type": "object"
       },
+      "Review": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "bevestigd",
+              "onterecht",
+              "opgelost"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "toelichting": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toelichting"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Review",
+        "type": "object"
+      },
       "RunIn": {
         "additionalProperties": false,
         "properties": {
@@ -2225,6 +2319,105 @@
           "status"
         ],
         "title": "StateIn",
+        "type": "object"
+      },
+      "Thresholds": {
+        "additionalProperties": false,
+        "description": "Gedeeltelijke wijziging van de drempels (alleen ``admin``, V-064); grenzen uit ``FINDING_THRESHOLDS``.",
+        "properties": {
+          "dns_sprong_minimum": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dns Sprong Minimum"
+          },
+          "dns_sprong_procent": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dns Sprong Procent"
+          },
+          "leerperiode_uren": {
+            "anyOf": [
+              {
+                "maximum": 720.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leerperiode Uren"
+          },
+          "nacht_begin_uur": {
+            "anyOf": [
+              {
+                "maximum": 23.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacht Begin Uur"
+          },
+          "nacht_eind_uur": {
+            "anyOf": [
+              {
+                "maximum": 23.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacht Eind Uur"
+          },
+          "nieuw_apparaat_venster_uren": {
+            "anyOf": [
+              {
+                "maximum": 720.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nieuw Apparaat Venster Uren"
+          },
+          "sleutel_verloop_dagen": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleutel Verloop Dagen"
+          }
+        },
+        "title": "Thresholds",
         "type": "object"
       },
       "TokenIn": {
@@ -6305,25 +6498,348 @@
     },
     "/integrations/v1/network/findings": {
       "get": {
-        "operationId": "endpoint_integrations_v1_network_findings_get",
+        "operationId": "list_findings_integrations_v1_network_findings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "bevestigd",
+                    "onterecht",
+                    "opgelost"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ernst",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "info",
+                    "laag",
+                    "middel",
+                    "hoog"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ernst"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categorie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nieuw_apparaat",
+                    "onbekend_apparaat",
+                    "dns_afwijking",
+                    "loginpogingen",
+                    "malware",
+                    "overig"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorie"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Endpoint Integrations V1 Network Findings Get",
+                  "title": "Response List Findings Integrations V1 Network Findings Get",
                   "type": "object"
                 }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
-            "description": "capability_unavailable"
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "network.findings.read (nog niet gebouwd → 501 capability_unavailable)",
+        "summary": "Beveiligingsbevindingen met bewijs, ernst, zekerheid en uitleg (B10-006)",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/integrations/v1/network/findings/thresholds": {
+      "get": {
+        "operationId": "finding_thresholds_integrations_v1_network_findings_thresholds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Finding Thresholds Integrations V1 Network Findings Thresholds Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Drempels van de detectieregels (B10-006)",
+        "tags": [
+          "network"
+        ]
+      },
+      "put": {
+        "operationId": "set_finding_thresholds_integrations_v1_network_findings_thresholds_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Thresholds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Set Finding Thresholds Integrations V1 Network Findings Thresholds Put"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drempels wijzigen (alleen admin, V-064)",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/integrations/v1/network/findings/{finding_id}/proposals": {
+      "post": {
+        "operationId": "propose_measure_integrations_v1_network_findings__finding_id__proposals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Measure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Propose Measure Integrations V1 Network Findings  Finding Id  Proposals Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Maatregel voorstellen bij de Hub (R2; nooit zelf uitvoeren, nooit jezelf buitensluiten)",
+        "tags": [
+          "network"
+        ]
+      }
+    },
+    "/integrations/v1/network/findings/{finding_id}/review": {
+      "post": {
+        "operationId": "review_finding_integrations_v1_network_findings__finding_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Review Finding Integrations V1 Network Findings  Finding Id  Review Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bevinding markeren: bevestigd, onterecht of opgelost",
         "tags": [
           "network"
         ]

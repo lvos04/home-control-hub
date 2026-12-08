@@ -282,17 +282,11 @@ def test_connector_apply_needs_key_and_a_real_execution_request(paired_client: A
         assert c.post("/connector/v1/apply", json={}, headers=idem(auth(role))).status_code == 403
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/integrations/v1/network/findings",
-    ],
-)
-def test_unbuilt_domain_data_is_501_not_empty(paired_client: Any, auth: Any, path: str) -> None:
-    r = paired_client.get(path, headers=auth("viewer"))
-    assert r.status_code == 501
-    body = r.json()
-    assert body["code"] == "capability_unavailable" and body["details"]["status"] == "niet_gebouwd"
+def test_network_has_no_unbuilt_routes_left(paired_client: Any, auth: Any) -> None:
+    """S-P5-35: ook ``/network/findings`` is gebouwd; er staat geen 501-stub meer in het netwerkdomein."""
+    r = paired_client.get("/integrations/v1/network/capabilities", headers=auth("viewer"))
+    assert r.status_code == 200 and r.json()["unavailable_routes"] == {}
+    assert paired_client.get("/integrations/v1/network/findings", headers=auth("viewer")).status_code == 200
 
 
 def test_kostenadvies_zonder_bron_geeft_de_meterreden(paired_client: Any, auth: Any) -> None:

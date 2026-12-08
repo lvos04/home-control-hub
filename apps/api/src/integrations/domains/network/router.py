@@ -1,4 +1,4 @@
-"""B10-routes: apparaten (S-P5-31), DNS (S-P5-32), verkeer (S-P5-33), VPN en tunnels (S-P5-34); de rest geeft nog een eerlijke 501."""
+"""B10-routes: apparaten (S-P5-31), DNS (S-P5-32), verkeer (S-P5-33), VPN en tunnels (S-P5-34), bevindingen (S-P5-35)."""
 
 from __future__ import annotations
 
@@ -10,16 +10,17 @@ from fastapi import Depends, Query, Request
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from ... import audit
 from ...deps import get_session, trace_id
 from ...errors import ApiError, capability_unavailable, not_found
 from ...idempotency import idempotency_key, run_idempotent
 from ...models import IntegrationSource
 from ...pagination import decode_cursor, limit_param, page
-from ...security.auth import Principal, require_admin_or_operator, require_reader
+from ...security.auth import Principal, require_admin, require_admin_or_operator, require_reader
 from ...sources import effective_probe
 from ...timeutil import ensure_aware, iso
 from ..common import domain_router
-from . import proposals, vpn
+from . import findings, proposals, vpn
 from .adguard import SOURCE_ID as DNS_SOURCE_ID
 from .catalog import SOURCES
 from .dns import FALLBACK_NL
@@ -34,13 +35,7 @@ from .models import (
 )
 from .netalertx import SOURCE_ID
 
-router = domain_router(
-    "network",
-    SOURCES,
-    {
-        "/findings": ("network.findings.read", ("B10-006",)),
-    },
-)
+router = domain_router("network", SOURCES, {})
 
 #: rollen die het volledige MAC-adres mogen zien; een viewer ziet het gemaskeerd, andere rollen krijgen 403
 MAC_ROLES = frozenset({"admin", "operator"})
@@ -458,3 +453,145 @@ def tunnels(session: Session = Depends(get_session), principal: Principal = Depe
             }
         )
     return {"source": _source_view(vpn.CLOUDFLARED, row, status, reason), "items": out}
+
+
+# --- bevindingen (B10-006, S-P5-35, ADR-0020) ------------------------------------------------------------------------
+def _finding(session: Session, finding_id: uuid.UUID) -> NetworkSecurityFinding:
+    f = session.get(NetworkSecurityFinding, finding_id, with_for_update=True)
+    if f is None:
+        raise not_found("Bevinding")
+    return f
+
+
+@router.get("/findings", summary="Beveiligingsbevindingen met bewijs, ernst, zekerheid en uitleg (B10-006)")
+def list_findings(
+    status: Literal["open", "bevestigd", "onterecht", "opgelost"] | None = None,
+    ernst: Literal["info", "laag", "middel", "hoog"] | None = None,
+    categorie: Literal["nieuw_apparaat", "onbekend_apparaat", "dns_afwijking", "loginpogingen", "malware", "overig"]
+    | None = None,
+    cursor: str | None = None,
+    limit: int = Depends(limit_param),
+    session: Session = Depends(get_session),
+    _p: Principal = Depends(require_reader),
+) -> dict[str, Any]:
+    stmt = select(NetworkSecurityFinding)
+    if status:
+        stmt = stmt.where(NetworkSecurityFinding.status == status)
+    if ernst:
+        stmt = stmt.where(NetworkSecurityFinding.severity == ernst)
+    if categorie:
+        stmt = stmt.where(NetworkSecurityFinding.category == categorie)
+    key = decode_cursor(cursor)
+    if key is not None:
+        try:
+            created, fid = datetime.fromisoformat(key[0]), uuid.UUID(key[1])
+        except (ValueError, TypeError, IndexError, KeyError) as exc:
+            raise ApiError(400, "invalid_cursor", "De cursor is ongeldig; begin opnieuw zonder cursor.") from exc
+        stmt = stmt.where(
+            or_(
+                NetworkSecurityFinding.created_at < created,
+                and_(NetworkSecurityFinding.created_at == created, NetworkSecurityFinding.id > fid),
+            )
+        )
+    rows = session.scalars(
+        stmt.order_by(NetworkSecurityFinding.created_at.desc(), NetworkSecurityFinding.id).limit(limit + 1)
+    ).all()
+    result = page(list(rows), limit, lambda f: [f.created_at.isoformat(), str(f.id)])
+    result["items"] = [findings.view(f) for f in result["items"]]
+    return result
+
+
+@router.get("/findings/thresholds", summary="Drempels van de detectieregels (B10-006)")
+def finding_thresholds(
+    request: Request, session: Session = Depends(get_session), _p: Principal = Depends(require_reader)
+) -> dict[str, Any]:
+    return {
+        "drempels": findings.thresholds(session, request.app.state.settings),
+        "tijdzone": str(findings.zone(request.app.state.settings)),
+    }
+
+
+@router.put("/findings/thresholds", summary="Drempels wijzigen (alleen admin, V-064)")
+def set_finding_thresholds(
+    body: findings.Thresholds,
+    request: Request,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(require_admin),
+    key: uuid.UUID = Depends(idempotency_key),
+    tid: str = Depends(trace_id),
+) -> Any:
+    def action() -> tuple[int, Any, dict[str, str]]:
+        findings.save_thresholds(session, body)
+        audit.record(
+            session,
+            domain="network",
+            action="network.finding.thresholds.changed",
+            entity_type="service_state",
+            entity_id=findings.STATE_KEY,
+            principal=principal,
+            trace_id=tid,
+            message_nl="Drempels van de detectieregels gewijzigd.",
+            details=body.model_dump(exclude_none=True),
+        )
+        session.flush()
+        return 200, finding_thresholds(request, session, principal), {}
+
+    return run_idempotent(request, session, principal, key, body.model_dump(), action)
+
+
+@router.post("/findings/{finding_id}/review", summary="Bevinding markeren: bevestigd, onterecht of opgelost")
+def review_finding(
+    finding_id: uuid.UUID,
+    body: findings.Review,
+    request: Request,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(require_admin_or_operator),
+    key: uuid.UUID = Depends(idempotency_key),
+    tid: str = Depends(trace_id),
+) -> Any:
+    def action() -> tuple[int, Any, dict[str, str]]:
+        return 200, findings.review(session, _finding(session, finding_id), body, principal, tid), {}
+
+    return run_idempotent(request, session, principal, key, body.model_dump(), action)
+
+
+@router.post(
+    "/findings/{finding_id}/proposals",
+    status_code=202,
+    summary="Maatregel voorstellen bij de Hub (R2; nooit zelf uitvoeren, nooit jezelf buitensluiten)",
+)
+def propose_measure(
+    finding_id: uuid.UUID,
+    body: findings.Measure,
+    request: Request,
+    session: Session = Depends(get_session),
+    principal: Principal = Depends(require_admin_or_operator),
+    key: uuid.UUID = Depends(idempotency_key),
+    tid: str = Depends(trace_id),
+) -> Any:
+    state = request.app.state
+    hub_url = state.hublink_store.read().hub_url
+    if not state.settings.network_proposals_enabled or not hub_url:
+        raise capability_unavailable(
+            "network.findings.measure.propose",
+            "Maatregelen voorstellen kan pas met een gekoppelde Hub en vrijgegeven netwerkvoorstellen (gate P2).",
+        )
+
+    def action() -> tuple[int, Any, dict[str, str]]:
+        status, view = findings.propose_measure(
+            session,
+            _finding(session, finding_id),
+            body=body,
+            principal=principal,
+            key=key,
+            trace_id=tid,
+            settings=state.settings,
+            vault=state.vault,
+            transport=state.http_transport,
+            request_host=request.headers.get("host"),
+            client_ip=request.client.host if request.client else None,
+            hub_url=hub_url,
+        )
+        return status, view, {}
+
+    return run_idempotent(request, session, principal, key, body.model_dump(), action)

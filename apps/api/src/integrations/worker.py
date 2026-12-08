@@ -32,6 +32,7 @@ from .domains.energy.meters import refresh_inventory
 from .domains.energy.readings import LIVE_MAX_AGE
 from .domains.energy.usage_sync import sync_usage
 from .domains.network import dns as network_dns
+from .domains.network import findings as network_findings
 from .domains.network import ingest as network_ingest
 from .domains.network import vpn as network_vpn
 from .domains.sso import authaudit
@@ -82,6 +83,8 @@ class WorkerState:
             "dns_sync_failed": 0,
             "vpn_syncs": 0,
             "vpn_sync_failed": 0,
+            "findings_created": 0,
+            "findings_failed": 0,
             "tunnel_syncs": 0,
             "tunnel_sync_failed": 0,
         }
@@ -234,6 +237,15 @@ class Worker:
             except Exception as exc:
                 self.state.stats[f"{name}_sync_failed"] += 1
                 log.warning("%s-stap mislukt (%s)", name, type(exc).__name__)
+        # S-P5-35: de detectieregels op de nieuwe waarnemingen (deterministisch, idempotent; geen taalmodel)
+        try:
+            with self.db.sessions() as s:
+                found = network_findings.evaluate(s, self.settings, utcnow(), str(uuid.uuid4()))
+                s.commit()
+            self.state.stats["findings_created"] += len(found)
+        except Exception as exc:
+            self.state.stats["findings_failed"] += 1
+            log.warning("Bevindingenstap mislukt (%s)", type(exc).__name__)
 
     def energy_step(self, now: float) -> bool:
         if now >= self.state.next_energy_sync:
