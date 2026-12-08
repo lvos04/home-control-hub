@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from contextlib import suppress
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
@@ -80,7 +81,8 @@ def protected_hosts(request_host: str | None, settings: Settings, hub_url: str |
         row = session.get(IntegrationSource, sid)
         urls.append(row.base_url if row else None)
     hosts = {urlsplit(u).hostname for u in urls if u}
-    hosts.add(urlsplit("//" + request_host).hostname if request_host else None)
+    with suppress(ValueError):  # misvormde Host-header (bv. "[bad"): overslaan, geen 500
+        hosts.add(urlsplit("//" + request_host).hostname if request_host else None)
     return {h.lower().rstrip(".") for h in hosts if h}
 
 

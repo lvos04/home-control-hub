@@ -61,13 +61,13 @@
  },
  {
   "id": "B10-004",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/models.py (NetworkDnsQueryAggregate.coverage) en apps/api/src/integrations/domains/network/router.py. Het acceptatiecriterium voor de verkeersdiagnose is onbeproefd.",
-  "blokkade": "Een diagnose bouwen en met de simulator toetsen dat een ontbrekende DNS-waarneming de dekking als onvolledig of onbekend toont. Daarna op de NAS vaststellen welke bestemmingen en eventuele bandbreedte de host- of routerbron werkelijk rapporteert.",
-  "opmerking": "Het schema vereist een dekkingslabel bij elk DNS-aggregaat. Een route voor verkeersdiagnose ontbreekt. VERSIE 2: de diagnose per app of apparaat is uitgesteld (S-P5-33).",
+  "status": "Bezig",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+  "bewijs": "S-P5-33: apps/api/tests/integration/test_b10_traffic.py; GET /integrations/v1/network/traffic in apps/api/src/integrations/domains/network/router.py",
+  "blokkade": "Op de NAS vaststellen welke bestemmingen en bandbreedte een host- of routerbron werkelijk rapporteert; zolang die bron ontbreekt is alles per app of apparaat niet_beschikbaar.",
+  "opmerking": "Verkeersdiagnose met labels gebouwd op DNS-gegevens uit de simulator. NIET GEVALIDEERD: echte gegevens; bandbreedte per app is niet beschikbaar zonder host- of routerbron.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B10-005",

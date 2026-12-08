@@ -182,13 +182,7 @@ def device_history(
     return result
 
 
-RESOLVER_STATE = {"healthy": "actief", "degraded": "beperkt", "unknown": "onbekend"}
-
-
-@router.get("/dns/summary", summary="DNS-samenvatting uit AdGuard Home (B10-003): eerlijk bij storing of nul vragen")
-def dns_summary(session: Session = Depends(get_session), _p: Principal = Depends(require_reader)) -> dict[str, Any]:
-    """Totalen en categorieën alleen als er echt gemeten is; bij storing of nul vragen ``totals: null`` en
-    ``coverage: onbekend``, nooit nullen die op "niets geblokkeerd" lijken (V-005)."""
+def _dns_measurement(session: Session) -> tuple[Any, str, str | None, dict[str, Any], Any, bool, bool]:
     row = session.get(IntegrationSource, DNS_SOURCE_ID)
     status, reason = effective_probe(row)
     detail = (row.last_probe_detail or {}) if row is not None else {}
@@ -200,6 +194,17 @@ def dns_summary(session: Session = Depends(get_session), _p: Principal = Depends
     ).first()
     down = bool(detail.get("resolver_down"))
     measured = agg is not None and not down and status in ("healthy", "degraded") and agg.coverage != "onbekend"
+    return row, status, reason, detail, agg, down, measured
+
+
+RESOLVER_STATE = {"healthy": "actief", "degraded": "beperkt", "unknown": "onbekend"}
+
+
+@router.get("/dns/summary", summary="DNS-samenvatting uit AdGuard Home (B10-003): eerlijk bij storing of nul vragen")
+def dns_summary(session: Session = Depends(get_session), _p: Principal = Depends(require_reader)) -> dict[str, Any]:
+    """Totalen en categorieën alleen als er echt gemeten is; bij storing of nul vragen ``totals: null`` en
+    ``coverage: onbekend``, nooit nullen die op "niets geblokkeerd" lijken (V-005)."""
+    row, status, reason, detail, agg, down, measured = _dns_measurement(session)
     out: dict[str, Any] = {
         "source": {
             "source_id": DNS_SOURCE_ID,
@@ -262,3 +267,88 @@ def propose_dns_rule(
         return status, view, {}
 
     return run_idempotent(request, session, principal, key, body.model_dump(), action)
+
+
+TRAFFIC_NOTE_NL = (
+    "DNS-gegevens zijn niet al het netwerkverkeer: apparaten en apps kunnen ook verbinden zonder DNS-vraag via deze "
+    "resolver. Wat hier ontbreekt of niet beschikbaar is, betekent niet dat er geen verkeer is."
+)
+
+
+def _nb(reden: str) -> dict[str, str]:
+    return {"label": "niet_beschikbaar", "reden": reden}
+
+
+@router.get(
+    "/traffic", summary="Verkeersdiagnose met eerlijke labels (B10-004): geobserveerd, geschat of niet beschikbaar"
+)
+def traffic(
+    app: str | None = Query(default=None, max_length=120, description="Alleen deze app."),
+    device_id: uuid.UUID | None = None,
+    cursor: str | None = None,
+    limit: int = Depends(limit_param),
+    session: Session = Depends(get_session),
+    _p: Principal = Depends(require_reader),
+) -> dict[str, Any]:
+    """Enige bron is de DNS-samenvatting van de resolver; die bewaart niets per apparaat of app (``client_key`` leeg).
+    Daarom is elke bestemming per app of apparaat ``niet_beschikbaar`` en is bandbreedte dat altijd (V-005): afwezigheid
+    in DNS is nooit "geen verkeer" en nooit 0."""
+    row, status, reason, _detail, agg, down, measured = _dns_measurement(session)
+    if measured and agg is not None:
+        seen = iso(row.last_probe_at)
+        blocked = (agg.top_blocked_categories or {}).get("domeinen") or {}
+        dns: dict[str, Any] = {
+            "label": "geobserveerd",
+            "bron": DNS_SOURCE_ID,
+            "observed_at": seen,
+            "dekking": agg.coverage,
+            "bestemmingen": [
+                {"domein": d, "label": "geobserveerd", "bron": DNS_SOURCE_ID, "observed_at": seen, "geblokkeerd": n}
+                for d, n in blocked.items()
+            ],
+            "toelichting": "Alleen geblokkeerde topdomeinen van de hele resolver; niet per app of apparaat.",
+        }
+    else:
+        dns = dict[str, Any](_nb("resolver_storing" if down else (reason or "geen_dns_gegevens")))
+        dns["bestemmingen"] = []
+    why_dest = "resolver_storing" if down else "dns_niet_per_app_of_apparaat_bewaard"
+    subjects: list[dict[str, Any]] = []
+    result: dict[str, Any]
+    if app is not None:
+        subjects.append({"type": "app", "naam": app})
+        result = {"items": [], "next_cursor": None}
+    else:
+        stmt = select(NetworkDevice).where(NetworkDevice.source_id == SOURCE_ID)
+        if device_id is not None:
+            stmt = stmt.where(NetworkDevice.id == device_id)
+        key = decode_cursor(cursor)
+        if key is not None:
+            try:
+                last_seen, dev_id = datetime.fromisoformat(key[0]), uuid.UUID(key[1])
+            except (ValueError, TypeError, IndexError, KeyError) as exc:
+                raise ApiError(400, "invalid_cursor", "De cursor is ongeldig; begin opnieuw zonder cursor.") from exc
+            stmt = stmt.where(
+                or_(
+                    NetworkDevice.last_seen < last_seen,
+                    and_(NetworkDevice.last_seen == last_seen, NetworkDevice.id > dev_id),
+                )
+            )
+        devices = list(
+            session.scalars(stmt.order_by(NetworkDevice.last_seen.desc(), NetworkDevice.id).limit(limit + 1))
+        )
+        if device_id is not None and not devices and session.get(NetworkDevice, device_id) is None:
+            raise not_found("Apparaat")
+        result = page(devices, limit, lambda d: [d.last_seen.isoformat(), str(d.id)])
+        subjects = [{"type": "apparaat", "id": str(d.id), "display_name": d.display_name} for d in result["items"]]
+    result["items"] = [
+        {"onderwerp": s, "bestemmingen": _nb(why_dest), "bandbreedte": _nb("geen_host_of_routerbron")} for s in subjects
+    ]
+    result["dns"] = dns
+    result["toelichting_nl"] = TRAFFIC_NOTE_NL
+    result["source"] = {
+        "source_id": DNS_SOURCE_ID,
+        "status": status,
+        "reason_code": reason,
+        "observed_at": iso(row.last_probe_at) if row is not None else None,
+    }
+    return result

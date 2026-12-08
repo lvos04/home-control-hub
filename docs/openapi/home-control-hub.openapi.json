@@ -6329,6 +6329,106 @@
         ]
       }
     },
+    "/integrations/v1/network/traffic": {
+      "get": {
+        "description": "Enige bron is de DNS-samenvatting van de resolver; die bewaart niets per apparaat of app (``client_key`` leeg).\nDaarom is elke bestemming per app of apparaat ``niet_beschikbaar`` en is bandbreedte dat altijd (V-005): afwezigheid\nin DNS is nooit \"geen verkeer\" en nooit 0.",
+        "operationId": "traffic_integrations_v1_network_traffic_get",
+        "parameters": [
+          {
+            "description": "Alleen deze app.",
+            "in": "query",
+            "name": "app",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Alleen deze app.",
+              "title": "App"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Traffic Integrations V1 Network Traffic Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verkeersdiagnose met eerlijke labels (B10-004): geobserveerd, geschat of niet beschikbaar",
+        "tags": [
+          "network"
+        ]
+      }
+    },
     "/integrations/v1/network/tunnels": {
       "get": {
         "operationId": "endpoint_integrations_v1_network_tunnels_get",
