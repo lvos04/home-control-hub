@@ -78,8 +78,10 @@ lezen, de lijst aanpassen en de volledige lijst terugsturen (en de vorige lijst 
 ## Instellingen (I11-11-01)
 - `HCH_NETWORK_ALLOWED_SUBNETS`: komma-gescheiden CIDR-lijst; alleen apparaten in die subnetten worden getoond.
   **Standaard leeg = niets tonen**; geen standaardwaarde met een echt subnet; een ongeldig subnet stopt het opstarten.
-- `HCH_NETWORK_HISTORY_RETENTION_DAYS`: bewaartermijn van MAC- en IP-historie, 1–365, standaard 30. De toepassing
-  (opruimen in `housekeeping_step`) volgt in S-P5-31.
+- `HCH_NETWORK_HISTORY_RETENTION_DAYS`: bewaartermijn van MAC- en IP-historie, 1–365, standaard 30. Toegepast in S-P5-31
+  (`housekeeping_step`): oude adreswaarnemingen en `ip_gewijzigd`-signalen verdwijnen, het apparaat zelf blijft.
+- `HCH_NETWORK_SYNC_INTERVAL_S` (standaard 60, 0 = uit) en `HCH_NETWORK_OFFLINE_GRACE_S` (standaard 300): ophaalinterval en
+  drempel voor het `offline`-signaal (S-P5-31).
 
 ## Catalogus
 `api_verification` van `netalertx` en `adguard_home` is `geverifieerd_docs` (de waarde voor "uit documentatie

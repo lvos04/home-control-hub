@@ -84,6 +84,10 @@ class Settings:
     # bewaard (1-365 dagen); de bewaring zelf volgt in S-P5-31 (``housekeeping_step``).
     network_allowed_subnets: tuple[str, ...] = ()
     network_history_retention_days: int = 30
+    # S-P5-31: ophaalinterval (0 = uit) en detectiedrempel: een apparaat dat NetAlertX niet meer als online meldt, krijgt
+    # pas na zoveel seconden een ``offline``-signaal (dempt korte onderbrekingen).
+    network_sync_interval_s: int = 60
+    network_offline_grace_s: int = 300
     # Bewust GEEN instelling voor vertrouwde proxies: X-Forwarded-*-headers worden nooit gebruikt (uvicorn met
     # proxy_headers=False; B13-003: geen toegang via X-Forwarded-User of vergelijkbare headers).
     worker_interval_s: float = 10.0
@@ -119,6 +123,8 @@ class Settings:
             node_red_allowed_modules=_modules(_opt("HCH_NODE_RED_ALLOWED_MODULES")),
             network_allowed_subnets=_subnets(_opt("HCH_NETWORK_ALLOWED_SUBNETS")),
             network_history_retention_days=_retention_days(_int("HCH_NETWORK_HISTORY_RETENTION_DAYS", 30)),
+            network_sync_interval_s=_int("HCH_NETWORK_SYNC_INTERVAL_S", 60),
+            network_offline_grace_s=_int("HCH_NETWORK_OFFLINE_GRACE_S", 300),
             worker_interval_s=float(_int("HCH_WORKER_INTERVAL_S", 10)),
             allow_loopback_hub=_bool("HCH_ALLOW_LOOPBACK_HUB"),
         )

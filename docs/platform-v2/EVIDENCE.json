@@ -33,21 +33,21 @@
   "id": "B10-001",
   "status": "Bezig",
   "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "commit 3816636, 8ac9dd9; apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database; apps/api/tests/integration/test_platform_core.py::test_unbuilt_domain_data_is_501_not_empty; review: 935a297, 5c75415, a8bf2a9, 0a6973b; S-P5-30: apps/api/tests/unit/test_b10_simulators.py; apps/api/tests/unit/test_catalog_and_contracts.py::test_no_unverified_claims_about_external_apps; tests/e2e/sim_netalertx.py; tests/e2e/sim_adguard.py",
-  "blokkade": "Discovery-adapter (NetAlertX, I11) niet gebouwd; LAN-gegevens D03/D11 onbekend — NIET GEVALIDEERD (echte NAS).",
-  "opmerking": "De inventaris noemt NetAlertX, AdGuard Home, Tailscale, Cloudflared en de router. De database kent nieuwe apparaten de klasse 'onbekend' toe en weigert een malwarebevinding zonder bewijs. VERSIE 2: verificatie van de netwerkbronnen en de NetAlertX-koppeling zijn uitgesteld (S-P5-30 en S-P5-31). S-P5-30: API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_new_device_gets_an_event_and_never_a_malware_finding; apps/api/src/integrations/domains/network/netalertx.py; ingest.py",
+  "blokkade": "Echte NetAlertX op de NAS en echte apparaten niet getest — NIET GEVALIDEERD (echte NAS); hostnetwerk-rechten voor discovery — NIET GEVALIDEERD (hardware).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
   "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B10-002",
-  "status": "Niet gestart",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "commit 3816636; review: 935a297, 5c75415, a8bf2a9, 0a6973b; apps/api/tests/integration/test_review_p0.py::test_b10_002_one_device_per_source_and_mac",
-  "blokkade": "NetAlertX-waarnemingen inlezen en met de simulator toetsen dat een DHCP-adreswissel bij gelijke MAC één apparaat met twee adressen oplevert. Daarna dezelfde wissel via NetAlertX op de NAS verifiëren.",
-  "opmerking": "De databasetest bewaart twee adreswaarnemingen voor één apparaat en weigert een tweede rij met dezelfde bron en genormaliseerde MAC. De apparatenroute geeft 501. VERSIE 2: het inlezen van NetAlertX en de melding bij een nieuw apparaat zijn uitgesteld (S-P5-31).",
+  "status": "Bezig",
+  "validatie": "Sim-getest; Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_dhcp_ip_change_keeps_one_device_with_two_observations; ::test_offline_threshold_is_tunable; ::test_failure_keeps_last_state_adds_nothing_and_is_never_healthy",
+  "blokkade": "Dezelfde adreswissel via echte NetAlertX op de NAS nog te toetsen — NIET GEVALIDEERD (echte NAS); echte apparaten — NIET GEVALIDEERD (hardware).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "B10-003",
@@ -194,40 +194,40 @@
   "status": "Bezig",
   "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py vermeldt NetAlertX als te verifiëren. I11 stap 1 beschrijft de beoogde instelling.; S-P5-30: instellingen HCH_NETWORK_ALLOWED_SUBNETS en HCH_NETWORK_HISTORY_RETENTION_DAYS (apps/api/src/integrations/config.py), toets in apps/api/tests/unit/test_b10_simulators.py",
-  "blokkade": "Bewaring en opruiming volgens de termijn volgt in S-P5-31; het bereik op de NAS met de beheerder verifiëren — NIET GEVALIDEERD (echte NAS).",
-  "opmerking": "Lokaal deel (scope en bewaartermijn als instelling, standaard zonder echt subnet): API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS).",
+  "blokkade": "Het bereik op de NAS met de beheerder verifiëren — NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware).",
+  "opmerking": "Lokaal deel (scope en bewaartermijn als instelling, standaard zonder echt subnet): API van NetAlertX (v26.11.1) en AdGuard Home (v1.0.2) vastgesteld uit de documentatie van upstream (docs/adr/ADR-0017-netwerkbronnen-api-vastgesteld.md); simulators gebouwd. NIET GEVALIDEERD: de echte apps (I11, I12 op de NAS). S-P5-31: de bewaartermijn wordt toegepast in housekeeping_step (apps/api/tests/integration/test_b10_devices.py::test_retention_removes_old_history_only).",
   "repo": "home-control-hub",
   "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I11-11-03",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit a8bf2a9, apps/api/tests/integration/test_review_p0.py::test_b10_002_one_device_per_source_and_mac toetst de identiteit in de database. De proef via NetAlertX staat open.",
-  "blokkade": "Bekende apparaten via de adapter inlezen en een adreswissel simuleren. Daarna op de NAS controleren dat de apparatenlijst dezelfde host één keer toont.",
-  "opmerking": "VERSIE 2: de apparatenlijst uit NetAlertX valt onder S-P5-31.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_dhcp_ip_change_keeps_one_device_with_two_observations; ::test_list_has_observed_at_source_and_status",
+  "blokkade": "Op de NAS controleren dat de apparatenlijst dezelfde host één keer toont — NIET GEVALIDEERD (echte NAS).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I11-11-04",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit 3816636, apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database toetst de bewijseis voor een malwarebevinding. I11 stap 4 beschrijft de meldproef.",
-  "blokkade": "De melding met herkomst en zekerheid bouwen en simuleren. Daarna op de NAS toetsen dat een nieuw apparaat als onbekend wordt gemeld en dat een malwareclaim bewijs vereist.",
-  "opmerking": "VERSIE 2: het signaal voor een nieuw apparaat uit NetAlertX valt onder S-P5-31.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_new_device_gets_an_event_and_never_a_malware_finding (event network.device.discovered)",
+  "blokkade": "Meldproef met een echt nieuw apparaat op de NAS — NIET GEVALIDEERD (echte NAS); echte apparaten — NIET GEVALIDEERD (hardware).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I11-11-05",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "Commit 3816636, apps/api/src/integrations/domains/network/catalog.py noemt de apparatenlijst en nieuwe-apparaatsignalen. De apparatenroute geeft 501.",
-  "blokkade": "Apparaatstatus en events aan de Hub leveren en dezelfde apparaatidentiteit over updates toetsen. Daarna de herkenning via de connector op de NAS verifiëren.",
-  "opmerking": "VERSIE 2: apparaatstatus en wijzigingsmeldingen via de connector vallen onder S-P5-31 en S-P5-37.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_mac_is_masked_for_viewer_and_full_for_admin_and_operator; ::test_role_without_right_gets_403_without_mac; ::test_filters_pagination_and_nieuw_sinds",
+  "blokkade": "Apparaatstatus en events via de connector op de NAS verifiëren (aanbieden via de connector volgt in S-P5-37) — NIET GEVALIDEERD (echte NAS).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "I12-12-01",
@@ -351,13 +351,13 @@
  },
  {
   "id": "EX33",
-  "status": "Niet gestart",
-  "validatie": "Niet getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
-  "bewijs": "De testmatrix beschrijft EX33. Commit 3816636, apps/api/tests/integration/test_platform_core.py::test_schema_invariants_enforced_by_database toetst de bewijseis in de database.",
-  "blokkade": "In de simulator de hele keten van onbekend apparaat tot melding met bewijs toetsen. Daarna de waarneming en classificatie van een testapparaat op het echte netwerk verifiëren.",
-  "opmerking": "VERSIE 2: de proef met een nieuw apparaat wacht op de NetAlertX-koppeling uit S-P5-31.",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+  "bewijs": "S-P5-31: apps/api/tests/integration/test_b10_devices.py::test_new_device_gets_an_event_and_never_a_malware_finding",
+  "blokkade": "Waarneming en classificatie van een testapparaat op het echte netwerk — NIET GEVALIDEERD (echte NAS); echte apparaten — NIET GEVALIDEERD (hardware).",
+  "opmerking": "Ingest en apparatenlijst getest tegen de NetAlertX-simulator. NIET GEVALIDEERD: echte NetAlertX op de NAS, echte apparaten, hostnetwerk-rechten.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-24"
+  "bijgewerkt": "2026-12-08"
  },
  {
   "id": "EX34",

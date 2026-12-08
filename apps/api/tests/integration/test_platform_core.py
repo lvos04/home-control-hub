@@ -285,7 +285,6 @@ def test_connector_apply_needs_key_and_a_real_execution_request(paired_client: A
 @pytest.mark.parametrize(
     "path",
     [
-        "/integrations/v1/network/devices",
         "/integrations/v1/network/dns/summary",
         "/integrations/v1/network/tunnels",
     ],

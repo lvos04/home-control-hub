@@ -97,6 +97,7 @@ def test_adguard_normal_answers() -> None:
     with _client(AdGuardFake(), AG_AUTH) as c:
         status = c.get("/control/status").json()
         assert status["running"] is True and status["protection_enabled"] is True
+        assert status["protection_disabled_duration"] == 0  # verplicht veld van ServerStatus (S-P5-32 valideert strikt)
         stats = c.get("/control/stats").json()
         assert stats["num_dns_queries"] == 1200 and stats["num_blocked_filtering"] == 300
         assert c.get("/control/querylog").json()["data"][0]["question"]["name"] == "adverteerder.sim"

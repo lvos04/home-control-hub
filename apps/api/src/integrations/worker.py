@@ -31,6 +31,7 @@ from .domains.energy.alerts import notify_changes
 from .domains.energy.meters import refresh_inventory
 from .domains.energy.readings import LIVE_MAX_AGE
 from .domains.energy.usage_sync import sync_usage
+from .domains.network import ingest as network_ingest
 from .domains.sso import authaudit
 from .domains.sso.authentik.client import AuthentikError, client_from_source
 from .domains.sso.service import close_expired_activations
@@ -59,6 +60,7 @@ class WorkerState:
     next_authentik_sync: float = 0.0
     next_node_red_sync: float = 0.0
     next_isolation_check: float = 0.0
+    next_network_sync: float = 0.0
     next_energy_sync: float = 0.0
     next_meter_read: float = 0.0
     energy_sync_ok: bool = True
@@ -72,6 +74,8 @@ class WorkerState:
             "node_red_syncs": 0,
             "node_red_sync_failed": 0,
             "flow_events": 0,
+            "network_syncs": 0,
+            "network_sync_failed": 0,
         }
     )
 
@@ -184,6 +188,19 @@ class Worker:
                 flow_snapshots.run_isolation_check(s, self.settings, self.vault, self.transport, trace_id=trace)
                 s.commit()
 
+    def network_step(self, now: float) -> None:
+        """B10: apparaten, adreshistorie en signalen uit NetAlertX lezen (alleen als de bron is ingesteld en aan staat).
+        Bij een storing blijft de laatste stand staan en wordt de bron ``degraded``/``unknown``; er komt geen event."""
+        interval = self.settings.network_sync_interval_s
+        if interval <= 0 or now < self.state.next_network_sync:
+            return
+        self.state.next_network_sync = now + interval
+        with self.db.sessions() as s:
+            result = network_ingest.sync(s, self.settings, self.vault, self.transport, utcnow(), str(uuid.uuid4()))
+            s.commit()
+        if result is not None:
+            self.state.stats["network_syncs" if result.ok else "network_sync_failed"] += 1
+
     def energy_step(self, now: float) -> bool:
         if now >= self.state.next_energy_sync:
             self.state.next_energy_sync = now + 300
@@ -210,6 +227,7 @@ class Worker:
                 purge_jti(s)
                 authaudit.purge_old_events(s)
                 flow_inbox.purge(s, utcnow())
+                network_ingest.purge_history(s, self.settings, utcnow())
                 self.state.last_purge = now
             s.commit()
 
@@ -224,6 +242,7 @@ class Worker:
             "push",
             "authentik",
             "automatisering",
+            "netwerk",
             "energie",
             "meters",
             "onderhoud",
@@ -237,6 +256,7 @@ class Worker:
                 self.push_step,
                 lambda: self.authentik_step(now),
                 lambda: self.automation_step(now),
+                lambda: self.network_step(now),
                 lambda: self.energy_step(now),
                 lambda: self.meter_step(now),
                 lambda: self.housekeeping_step(now),

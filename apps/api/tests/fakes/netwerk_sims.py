@@ -205,6 +205,7 @@ class AdGuardFake(_Sim):
                     "dns_port": 53,
                     "http_port": 80,
                     "protection_enabled": True,
+                    "protection_disabled_duration": 0,
                     "dhcp_available": False,
                     "running": True,
                     "version": ADGUARD_VERSION,

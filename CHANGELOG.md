@@ -2,6 +2,10 @@
 
 ## Nog niet uitgebracht
 
+- De worker leest apparaten uit NetAlertX (alleen lezen): `GET /network/devices` (gepagineerd, filters `status` en
+  `nieuw_sinds`) en `GET /network/devices/{id}/history`. Een IP-wissel bij gelijk MAC blijft één apparaat; een nieuw
+  apparaat is `onbekend` en geeft het event `network.device.discovered`. MAC-adressen zijn voor een viewer gemaskeerd.
+  Bij een storing blijft de laatste stand staan en is de bron nooit `healthy`.
 - De energieadviesroute vergelijkt gemeten P1-uren en toont voor verplaatsbaar achtergrondwerk een kostenband
   met de gebruikte dagen, aannames en zekerheid. Zonder passende meetreeks is de uitkomst `geen meter, geen bedrag`.
 - Een Authentik-aanmelding blijft bruikbaar na heractivering op hetzelfde adres. Een andere bestemming vereist
