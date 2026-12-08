@@ -256,6 +256,23 @@ def test_proposal_that_cuts_own_access_or_all_dns_is_refused_before_the_hub(env:
     assert env.fake.writes == []
 
 
+@pytest.mark.parametrize("pattern", ["||home.arpa^", "||in-addr.arpa^", "fritz.box", "co.uk"])
+def test_effective_top_domains_are_refused(env: Env, pattern: str) -> None:
+    r = env.propose(body={**GOOD, "pattern": pattern})
+    assert r.status_code == 403 and r.json()["details"]["reason"] == "heel_topdomein", r.text
+
+
+def test_trailing_dot_and_ipv6_host_header(env: Env) -> None:
+    r = env.client.post(
+        f"{BASE}/dns/proposals",
+        json={**GOOD, "pattern": "||testserver.nl^"},
+        headers=idem(env.auth("operator"), Host="Testserver.Nl.:8080"),
+    )
+    assert r.status_code == 403 and r.json()["details"]["reason"] == "eigen_toegang", r.text
+    r = env.client.post(f"{BASE}/dns/proposals", json=GOOD, headers=idem(env.auth("operator"), Host="[fe80::1]:8000"))
+    assert r.status_code == 202, r.text
+
+
 def test_parent_domain_of_a_protected_host_is_refused(env: Env) -> None:
     assert env.propose(body={**GOOD, "pattern": "||test^"}).status_code == 403  # heel topdomein
     r = env.propose(body={**GOOD, "pattern": "not a domain!"})
@@ -269,8 +286,9 @@ def test_proposal_needs_the_previous_state(env: Env) -> None:
     assert env.q("SELECT count(*) FROM network_policy_change") == 0
 
 
-def test_viewer_cannot_propose_and_anonymous_is_refused(env: Env) -> None:
-    assert env.propose("viewer").status_code == 403
+@pytest.mark.parametrize("rol", ["viewer", "kind"])
+def test_viewer_cannot_propose_and_anonymous_is_refused(env: Env, rol: str) -> None:
+    assert env.propose(rol).status_code == 403
     assert env.client.post(f"{BASE}/dns/proposals", json=GOOD, headers=idem()).status_code in (401, 403)
     assert env.q("SELECT count(*) FROM network_policy_change") == 0
 

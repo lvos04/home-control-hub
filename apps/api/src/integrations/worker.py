@@ -198,14 +198,16 @@ class Worker:
         if interval <= 0 or now < self.state.next_network_sync:
             return
         self.state.next_network_sync = now + interval
-        with self.db.sessions() as s:
-            result = network_ingest.sync(s, self.settings, self.vault, self.transport, utcnow(), str(uuid.uuid4()))
-            s.commit()
-        if result is not None:
-            self.state.stats["network_syncs" if result.ok else "network_sync_failed"] += 1
-        with (
-            self.db.sessions() as s
-        ):  # AdGuard Home: alleen lezen, geaggregeerd; eigen sessie zodat een fout elders blijft
+        try:  # NetAlertX en AdGuard Home vallen onafhankelijk van elkaar uit (EX32: bewaking binnen één ronde)
+            with self.db.sessions() as s:
+                result = network_ingest.sync(s, self.settings, self.vault, self.transport, utcnow(), str(uuid.uuid4()))
+                s.commit()
+            if result is not None:
+                self.state.stats["network_syncs" if result.ok else "network_sync_failed"] += 1
+        except Exception as exc:
+            self.state.stats["network_sync_failed"] += 1
+            log.warning("NetAlertX-stap mislukt (%s)", type(exc).__name__)
+        with self.db.sessions() as s:  # AdGuard Home: alleen lezen, geaggregeerd
             dns_result = network_dns.sync(s, self.settings, self.vault, self.transport, utcnow(), str(uuid.uuid4()))
             s.commit()
         if dns_result is not None:

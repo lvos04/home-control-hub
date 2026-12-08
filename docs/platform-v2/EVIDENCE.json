@@ -55,7 +55,7 @@
   "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-32: apps/api/tests/integration/test_b10_dns.py; apps/api/src/integrations/domains/network/adguard.py, dns.py, proposals.py; docs/adr/ADR-0018-dns-voorstellen-failsafe.md",
   "blokkade": "Echte AdGuard Home, pilot op één apparaat en terugval van de router-DNS (D11) op de NAS nog te toetsen — NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware).",
-  "opmerking": "DNS-samenvatting, voorstellen en bewaking getest tegen simulators. NIET GEVALIDEERD: echte AdGuard Home, pilot op één apparaat, terugval van de router-DNS (D11; I12-12-03 en I12-12-05 op de NAS).",
+  "opmerking": "DNS-samenvatting, voorstellen en bewaking getest tegen simulators. Open contractpunt (A2): de Hub-kant voor network.dns.rule.propose is NIET GEVALIDEERD tegen de echte Hub. NIET GEVALIDEERD: echte AdGuard Home, pilot op één apparaat, terugval van de router-DNS (D11; I12-12-03 en I12-12-05 op de NAS).",
   "repo": "home-control-hub",
   "bijgewerkt": "2026-12-08"
  },

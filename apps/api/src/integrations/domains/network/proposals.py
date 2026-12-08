@@ -33,6 +33,8 @@ EXPIRES_S = 900
 HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$")
 #: wat overblijft als je de AdGuard-syntaxis (``||``, ``@@``, ``^``, ``*``, ``.``, ``/``) weghaalt: alles of niets
 _CATCH_ALL = re.compile(r"^[\s|@^*./$-]*$")
+#: effectieve topdomeinen en lokale zones: blokkeren raakt het hele thuisnetwerk of de router (vaste lijst, geen PSL)
+_TOPDOMEINEN = frozenset({"home.arpa", "in-addr.arpa", "ip6.arpa", "fritz.box", "co.uk", "org.uk", "com.au"})
 _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -62,7 +64,7 @@ def normalize_pattern(raw: str) -> str:
             "alle_dns_geraakt", "Dit patroon raakt alle DNS-vragen en zou de enige resolver feitelijk uitschakelen."
         )
     name = p.removeprefix("@@").removeprefix("||").removesuffix("^").removeprefix("*.").removeprefix(".")
-    if _LABEL.match(name):
+    if _LABEL.match(name) or name in _TOPDOMEINEN:
         raise refuse("heel_topdomein", "Dit patroon raakt een heel topdomein; kies een volledige domeinnaam.")
     if not HOST_RE.match(name):
         raise ApiError(
@@ -78,8 +80,8 @@ def protected_hosts(request_host: str | None, settings: Settings, hub_url: str |
         row = session.get(IntegrationSource, sid)
         urls.append(row.base_url if row else None)
     hosts = {urlsplit(u).hostname for u in urls if u}
-    hosts.add((request_host or "").split(":")[0])
-    return {h.lower() for h in hosts if h}
+    hosts.add(urlsplit("//" + request_host).hostname if request_host else None)
+    return {h.lower().rstrip(".") for h in hosts if h}
 
 
 def covers(pattern: str, host: str) -> bool:

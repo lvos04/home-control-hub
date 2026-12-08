@@ -35,7 +35,7 @@ tegen de simulator (ADR-0017); de echte AdGuard Home, een pilot op één apparaa
 6. **Gate P2:** `HCH_NETWORK_PROPOSALS_ENABLED` (standaard aan); uit geeft de voorstelroute 501 `capability_unavailable`.
 7. **Schema (migratie 0011):** extra nullable kolommen `block_rule_id`, `rollback_plan`, `rollback_ttl_s`, `previous_state` in
    `network_policy_change`, en `network_dns_query_aggregate.coverage` verbreed naar 30 tekens (`alleen_dns_via_adguard` paste niet
-   in 20). Terugmigreren archiveert eerst de plannen (zoals 0010).
+   in 20). Terugmigreren archiveert eerst de plannen (zoals 0010) en ook de DNS-samenvattingen met `coverage` langer dan 20 tekens (die de terugmigratie verwijdert), ook als er geen enkel voorstel is.
 
 ## Gevolgen
 - Toepassen (`set_rules` met de volledige lijst plus terugdraaien na de termijn) is niet gebouwd; dat is een uitvoerder-stap na goedkeuring.

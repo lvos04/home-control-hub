@@ -40,20 +40,30 @@ def upgrade() -> None:
 
 
 def check_downgrade(connection: sa.Connection) -> bool:
-    """Terugmigreren verwijdert terugdraaiplannen en vorige standen: eerst archiveren als die er zijn."""
+    """Terugmigreren verwijdert terugdraaiplannen, vorige standen en DNS-samenvattingen met een lange coverage-waarde:
+    eerst archiveren als die er zijn (ook zonder één voorstel)."""
     return bool(
-        connection.scalar(sa.text("SELECT count(*) FROM network_policy_change WHERE rollback_plan IS NOT NULL"))
+        connection.scalar(
+            sa.text(
+                "SELECT EXISTS (SELECT 1 FROM network_policy_change WHERE rollback_plan IS NOT NULL)"
+                " OR EXISTS (SELECT 1 FROM network_dns_query_aggregate WHERE length(coverage) > 20)"
+            )
+        )
     )
 
 
 def downgrade() -> None:
     if context.is_offline_mode():
-        raise BackupError("Controleer vóór terugmigratie of er DNS-voorstellen met een terugdraaiplan zijn.")
+        raise BackupError(
+            "Controleer vóór terugmigratie of er DNS-voorstellen met een terugdraaiplan of DNS-samenvattingen zijn."
+        )
     op.execute("LOCK TABLE network_policy_change, network_dns_query_aggregate IN SHARE MODE")
     if check_downgrade(op.get_bind()):
         backup = context.config.attributes.get("backup_before_downgrade")
         if backup is None:
-            raise BackupError("Gebruik 'integrations migrate --down' om de terugdraaiplannen vooraf te archiveren.")
+            raise BackupError(
+                "Gebruik 'integrations migrate --down' om de terugdraaiplannen en DNS-samenvattingen vooraf te archiveren."
+            )
         backup(revision, op.get_bind())
     # afgeleide samenvattingen met een lange coverage-waarde passen niet terug in 20 tekens; ze zijn hierboven gearchiveerd
     op.execute("DELETE FROM network_dns_query_aggregate WHERE length(coverage) > 20")

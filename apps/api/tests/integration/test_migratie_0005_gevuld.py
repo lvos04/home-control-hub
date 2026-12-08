@@ -714,3 +714,26 @@ def test_eerder_uitgevoerde_0006_krijgt_ontbrekende_constraint_terug(
         assert _differences(before, _measure(eng, columns)) == []
     finally:
         eng.dispose()
+
+
+def test_terugmigratie_0011_archiveert_dns_samenvattingen_zonder_voorstel(vorige_versie: Settings) -> None:
+    upgrade(vorige_versie, "0011")
+    eng = create_engine(vorige_versie.database_url)
+    try:
+        with eng.begin() as c:
+            c.execute(
+                text(
+                    "INSERT INTO network_dns_query_aggregate (id, source_id, bucket_start, bucket_seconds, client_key,"
+                    " queries_total, queries_blocked, top_blocked_categories, coverage) VALUES"
+                    " (:id, 'adguard', now(), 86400, NULL, 10, 1, '{}', 'alleen_dns_via_adguard')"
+                ),
+                {"id": uuid.uuid4()},
+            )
+        with pytest.raises(BackupError, match="vooraf te archiveren"):
+            command.downgrade(alembic_config(vorige_versie), "0010")
+        assert _revision(eng) == "0011"
+        dump = downgrade(vorige_versie, "0010")
+        assert dump is not None and dump.exists()
+        assert _revision(eng) == "0010"
+    finally:
+        eng.dispose()
