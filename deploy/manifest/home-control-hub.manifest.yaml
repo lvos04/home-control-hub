@@ -22,7 +22,7 @@ install:
 image:
   repository: ghcr.io/lvos04/home-control-hub
   tag: "0.2.0"
-  digest: sha256:52dc80ad3b038a8a34b12096bd18791a4f299339629c955ae81c3d8776c40929
+  digest: sha256:ae44d3577e987a645a491ccdbfd24eedf984267e05bbb04ce9dab4de5751fba9
 custom_app:
   storage:
     - name: appdata

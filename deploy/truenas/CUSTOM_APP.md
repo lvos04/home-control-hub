@@ -25,7 +25,7 @@ App-formulier** van TrueNAS: geen YAML, geen *Install via YAML*, geen docker com
 | Wat | Waarde |
 |---|---|
 | Image | `ghcr.io/lvos04/home-control-hub` (publiek pakket; registry-login alleen als terugval, zie stap 0) |
-| Tag | `0.2.0@sha256:52dc80ad3b038a8a34b12096bd18791a4f299339629c955ae81c3d8776c40929` (zie `release/digests.json` van de release). Gebruik **nooit** `latest`. |
+| Tag | `0.2.0@sha256:ae44d3577e987a645a491ccdbfd24eedf984267e05bbb04ce9dab4de5751fba9` (zie `release/digests.json` van de release). Gebruik **nooit** `latest`. |
 | Poort | container `30420` → host `30420` (voorstel; de Hub controleert vooraf op conflicten) |
 | Opslag | één dataset → `/appdata` |
 | Omgevingsvariabelen | geen verplichte; voor koppelen zonder wedloop `HUB_URL` + `HUB_ENROLLMENT_TOKEN` + `HUB_KEY_FINGERPRINT` |
