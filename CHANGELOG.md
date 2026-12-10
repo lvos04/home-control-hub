@@ -1,19 +1,30 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## [0.2.0] - 2026-12-10
 
-- De worker leest apparaten uit NetAlertX (alleen lezen): `GET /network/devices` (gepagineerd, filters `status` en
-  `nieuw_sinds`) en `GET /network/devices/{id}/history`. Een IP-wissel bij gelijk MAC blijft één apparaat; een nieuw
-  apparaat is `onbekend` en geeft het event `network.device.discovered`. MAC-adressen zijn voor een viewer gemaskeerd.
-  Bij een storing blijft de laatste stand staan en is de bron nooit `healthy`.
-- De energieadviesroute vergelijkt gemeten P1-uren en toont voor verplaatsbaar achtergrondwerk een kostenband
-  met de gebruikte dagen, aannames en zekerheid. Zonder passende meetreeks is de uitkomst `geen meter, geen bedrag`.
-- Een Authentik-aanmelding blijft bruikbaar na heractivering op hetzelfde adres. Een andere bestemming vereist
-  een nieuwe aanmelding. Bij een upgrade blijft een bestaande aanmelding bruikbaar als het volledige auditspoor
-  hetzelfde adres bevestigt. Ontbreekt dat bewijs, voer het token opnieuw in bij het bedoelde adres.
-- De connector controleert bij flowherstel ook zelf of een gebruiker het voorstel deed.
+Eindrelease V2 (P2–P5).
+
+- Energie en huis (B14): meldingen bij afwijkende of verlopen energiemetingen, meetkwaliteit en open afwijkingen op
+  de energiestatuspagina, dagbudget vanaf lokale middernacht, werklast via de Hub met R1-reserveringsvoorstellen per
+  uur (overlap geweigerd) en een kostenband voor verplaatsbaar achtergrondwerk op gemeten P1-uren. Zonder passende
+  meetreeks is de uitkomst `geen meter, geen bedrag`.
+- AdGuard Home en NetAlertX (alleen lezen): apparaten met adreshistorie en signalen (`GET /network/devices`,
+  `GET /network/devices/{id}/history`), DNS-samenvatting en DNS-regels alleen als voorstel met fail-safe,
+  verkeersdiagnose (`GET /network/traffic`) met eerlijke labels, en beveiligingsbevindingen met bewijs waarvan de
+  maatregelen alleen als R2-voorstel naar de Hub gaan. Een IP-wissel bij gelijk MAC blijft één apparaat; MAC-adressen
+  zijn voor een viewer gemaskeerd. Bij een storing blijft de laatste stand staan en is de bron nooit `healthy`.
+- VPN en tunnels: alleen-lezen bewaking van Tailscale en Cloudflared (`/vpn/peers`, `/tunnels`) met meldingen bij een
+  verlopende sleutel, ingetrokken toegang of tunneluitval en een toegangsregel voor beheerdoelen (migratie 0012).
+- Connector-itemtypen `network.device` en `network.dns_summary` via `/connector/v1/items` (witte lijst, altijd
+  gemaskeerd MAC, status nooit gunstiger dan de bron) en netwerk-events in de eventcatalogus.
+- Platformcontract 1.4 overgenomen van ai-server-manager@59e30bf; blokkades dragen het label (echte NAS) of (account)
+  vooraan (G-35, G-36).
+- Authentik en Node-RED: een aanmelding is gebonden aan de bevestigde bestemming (heractivering op hetzelfde adres
+  blijft bruikbaar, een andere bestemming vereist een nieuwe aanmelding); de connector eist bij ondertekend
+  flowherstel een menselijke voorsteller; het Node-RED-dienstprofiel heeft alleen leesrechten.
 - Bij de overgang naar de event-ID als bron-ID kan een eerder ontvangen event lokaal nog op verzending wachten.
   Weigert de Hub de tweede levering, dan blijft het event zichtbaar als `dead_letter` met reden `bron_id_conflict`.
+- Manifest en installatiehandleiding staan op 0.2.0; de digest volgt na de release uit `release/digests.json`.
 
 ## 0.1.1 — koppelen op een TrueNAS-dataset met preset Apps (2026-11-26)
 
