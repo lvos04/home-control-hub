@@ -304,7 +304,7 @@
   "status": "Bezig",
   "validatie": "Sim-geslaagd; NIET GEVALIDEERD (echte NAS)",
   "bewijs": "commit 0f38e1d; apps/api/tests/integration/test_review_p0.py::test_older_app_refuses_newer_database; handmatige imagetest P0-image (0001) → P1-image (0002, back-up voor-upgrade-0001-*.dump 0600) → P0-image weigert te starten zonder wijziging (zie docs/TESTRAPPORT.md)",
-  "blokkade": "Integrale run op de echte NAS ontbreekt.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): Integrale run op de echte NAS ontbreekt.",
   "opmerking": "Alleen het deel van home-control-hub: tag-only rollback over een schemawijziging wordt geweigerd met een duidelijke melding; herstel = back-up of dataset-snapshot. Toelichting validatie: alleen home-control-hub: echte images lokaal in Docker, geen NAS. Aantekening: alleen NAS-test nodig (besluit 2026-11-11).",
   "repo": "home-control-hub",
   "bijgewerkt": "2026-11-23"
@@ -364,7 +364,7 @@
   "status": "Bezig",
   "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py::test_revoked_access_is_down_with_event_never_healthy; ::test_tunnel_exposing_admin_target_gives_high_finding_and_no_internet_probe",
-  "blokkade": "Met het echte account verifiëren dat externe beheertoegang gesloten is en lokale toegang werkt.",
+  "blokkade": "NIET GEVALIDEERD (account); NIET GEVALIDEERD (echte NAS): Met het echte account verifiëren dat externe beheertoegang gesloten is en lokale toegang werkt.",
   "opmerking": "VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
   "bijgewerkt": "2026-12-08"
