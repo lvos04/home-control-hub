@@ -1,5 +1,5 @@
-"""Contract 1.3 (kop, §10, §11; C1.3-HCH-14, C1.3-ALG-01/-02): de kopieën van het platformcontract en van de
-conformiteitslijst zijn byte-gelijk aan de bron (``ai-server-manager``, ``contracts 1.3``, vaste bron-commit) en
+"""Contract 1.4 (kop, §10, §11; C1.4-ALG-01, eerder C1.3-HCH-14, C1.3-ALG-01/-02): de kopieën van het platformcontract
+en van de conformiteitslijsten zijn byte-gelijk aan de bron (``ai-server-manager``, ``contracts 1.4``, vaste bron-commit) en
 ``docs/platform-v2/EVIDENCE.json`` volgt §11 van 1.3 (vaste statussen en validatiewaarden, nooit
 ``Gereed``/``Geslaagd``, nooit een lege ``validatie``, ``Niet getest`` alleen bij ``Niet gestart``, een
 ``NIET GEVALIDEERD (…)`` in ``blokkade`` staat ook in ``validatie``; contractpunten ``C1.3-HCH-<nn>`` en reviews
@@ -23,14 +23,15 @@ from tests.conftest import REPO_ROOT
 
 PV2 = REPO_ROOT / "docs" / "platform-v2"
 #: vaste bron-commit van ai-server-manager (branch ccr-c133d7a0-kuz1cv) waarop de kopieën zijn gemaakt
-BRON_COMMIT = "d392f5277490ba391c346b4b72e7f7a6d9546bc0"
+BRON_COMMIT = "59e30bf8adae4b8fb97fca3d98ae234c9efb7a0d"
 #: sha256 van de bronbestanden op die commit; een nieuwe kopie overnemen is een stap van de orkestratie (nooit lokaal
 #: aanpassen, ook niet om een link te repareren). Dezelfde pins staan in CONTRACT_HERKOMST.json (tools/contract_kopie.py)
 KOPIEEN = {
-    "PLATFORM_CONTRACTEN.md": "5dbb601184f58d9f3af0cd76b1b23f516454768ec17ca70b26cfc00ee6631102",
+    "PLATFORM_CONTRACTEN.md": "bdf7c0db1427988625d4f89861c96d92918142ce022102139a6945adb8f96c38",
     "CONTRACT_1.3_CONFORMITEIT.md": "b5ebba073a8fe8beb715d58e6760feae38e33ad445956d107e64840133dd7924",
     # historie (contract 1.3 C1.3-ALG-01: "mag als historie blijven staan"), zelfde bron-commit
     "CONTRACT_1.2_CONFORMITEIT.md": "634941340afd2d9a55846076ab468ea4aacddb32dd8be6a7b92dd113661d39a4",
+    "CONTRACT_1.4_CONFORMITEIT.md": "416fc2f6312eaa34c5e5d06d9ea2a0ff22ac92cb47759d4d5a35c3f20377bd22",
 }
 
 
@@ -52,7 +53,7 @@ def _tool() -> Any:
 def test_provenance_file_pins_the_same_commit_and_hashes() -> None:
     herkomst = json.loads((PV2 / "CONTRACT_HERKOMST.json").read_text(encoding="utf-8"))
     assert herkomst["bron_commit"] == BRON_COMMIT and herkomst["bestanden"] == KOPIEEN
-    assert herkomst["contract"] == "contracts 1.3" and herkomst["bron_repo"] == "leon/ai-server-manager"
+    assert herkomst["contract"] == "contracts 1.4" and herkomst["bron_repo"] == "leon/ai-server-manager"
     assert _tool().controleer() == []
 
 
@@ -68,7 +69,7 @@ def test_drift_tool_detects_a_local_change(tmp_path: Any, monkeypatch: pytest.Mo
     monkeypatch.setattr(tool, "HERKOMST", kopie / "CONTRACT_HERKOMST.json")
     assert tool.controleer() == []
     pad = kopie / "PLATFORM_CONTRACTEN.md"
-    pad.write_bytes(pad.read_bytes().replace(b"contracts 1.3", b"contracts 1.3 (lokaal)", 1))
+    pad.write_bytes(pad.read_bytes().replace(b"contracts 1.4", b"contracts 1.4 (lokaal)", 1))
     assert tool.controleer() == ["PLATFORM_CONTRACTEN.md: inhoud wijkt af van de pin (lokaal aangepast?)"]
 
 
@@ -106,7 +107,7 @@ def test_contract_copy_is_byte_equal_to_the_source(name: str, digest: str) -> No
     data = (PV2 / name).read_bytes()
     assert hashlib.sha256(data).hexdigest() == digest, f"{name} wijkt af van de bron op {BRON_COMMIT[:7]}"
     if name == "PLATFORM_CONTRACTEN.md":
-        assert b"Versie: `contracts 1.3`" in data
+        assert b"Versie: `contracts 1.4`" in data
     source = SOURCE / name
     if source.is_file() and not os.environ.get("HCH_SKIP_SOURCE_COMPARE"):
         # wijzigt de bron later, dan faalt deze test lokaal: de kopie (en de hash hierboven) moet dan mee

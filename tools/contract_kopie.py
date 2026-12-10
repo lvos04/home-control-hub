@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Byte-gelijke kopieën van het platformcontract bewaken (contract 1.3, kop en §10; C1.3-ALG-01, C1.3-HCH-14).
+"""Byte-gelijke kopieën van het platformcontract bewaken (contract 1.4, kop en §10; C1.4-ALG-01, C1.3-HCH-14).
 
-``docs/platform-v2/PLATFORM_CONTRACTEN.md``, ``CONTRACT_1.3_CONFORMITEIT.md`` (en de 1.2-lijst als historie) zijn
+``docs/platform-v2/PLATFORM_CONTRACTEN.md``, ``CONTRACT_1.4_CONFORMITEIT.md`` (en de 1.3- en 1.2-lijst als historie) zijn
 byte-gelijk aan ``leon/ai-server-manager`` op de vaste bron-commit uit ``docs/platform-v2/CONTRACT_HERKOMST.json``.
 
 ``controleer``            offline: sha256 van elke kopie = de pin (CI, elke run; ook in de unit-tests).

@@ -64,30 +64,30 @@
   "status": "Bezig",
   "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-33: apps/api/tests/integration/test_b10_traffic.py; GET /integrations/v1/network/traffic in apps/api/src/integrations/domains/network/router.py; S-P5-37: apps/api/tests/integration/test_contract_1_3_connector.py (network.device, network.dns_summary), test_contract_1_3_events.py; connector_items.py; docs/adr/ADR-0021-connector-netwerk-itemtypen.md; make e2e, make interop, make image, make smoke",
-  "blokkade": "Op de NAS vaststellen welke bestemmingen en bandbreedte een host- of routerbron werkelijk rapporteert; zolang die bron ontbreekt is alles per app of apparaat niet_beschikbaar.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account): Op de NAS vaststellen welke bestemmingen en bandbreedte een host- of routerbron werkelijk rapporteert; zolang die bron ontbreekt is alles per app of apparaat niet_beschikbaar.",
   "opmerking": "Connector-items en events van het netwerkdomein, image en rooktest groen op de bouwmachine. NIET GEVALIDEERD: de Hub op de NAS herkent dezelfde host (I11-11-05); melding bij echte uitval (I12-12-06). Eerder vastgelegd: Verkeersdiagnose met labels gebouwd op DNS-gegevens uit de simulator. NIET GEVALIDEERD: echte gegevens; bandbreedte per app is niet beschikbaar zonder host- of routerbron.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-12-08"
+  "bijgewerkt": "2026-12-10"
  },
  {
   "id": "B10-005",
   "status": "Bezig",
   "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py; GET /integrations/v1/network/vpn/peers en /tunnels in apps/api/src/integrations/domains/network/router.py; vpn.py; ADR-0019; migratie 0012; S-P5-37: apps/api/tests/integration/test_contract_1_3_connector.py (network.device, network.dns_summary), test_contract_1_3_events.py; connector_items.py; docs/adr/ADR-0021-connector-netwerk-itemtypen.md; make e2e, make interop, make image, make smoke",
-  "blokkade": "Tailscale en Cloudflared met een echt account en de echte tunnel uitlezen en op het NAS-netwerk bevestigen dat de beheerconsole alleen via LAN of VPN bereikbaar is.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account): Tailscale en Cloudflared met een echt account en de echte tunnel uitlezen en op het NAS-netwerk bevestigen dat de beheerconsole alleen via LAN of VPN bereikbaar is.",
   "opmerking": "Connector-items en events van het netwerkdomein, image en rooktest groen op de bouwmachine. NIET GEVALIDEERD: de Hub op de NAS herkent dezelfde host (I11-11-05); melding bij echte uitval (I12-12-06). Eerder vastgelegd: VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-12-08"
+  "bijgewerkt": "2026-12-10"
  },
  {
   "id": "B10-006",
   "status": "Bezig",
   "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-35: apps/api/tests/integration/test_b10_findings.py; GET /integrations/v1/network/findings, POST /integrations/v1/network/findings/<id>/review en /findings/<id>/proposals in apps/api/src/integrations/domains/network/router.py; findings.py; zelfbescherming in proposals.py; ADR-0020; S-P5-37: apps/api/tests/integration/test_contract_1_3_connector.py (network.device, network.dns_summary), test_contract_1_3_events.py; connector_items.py; docs/adr/ADR-0021-connector-netwerk-itemtypen.md; make e2e, make interop, make image, make smoke",
-  "blokkade": "Op de NAS met echte apparaten de bevindingen controleren en de goedkeurings- en herstelproef voor een netwerkmaatregel via de executor uitvoeren.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account): Op de NAS met echte apparaten de bevindingen controleren en de goedkeurings- en herstelproef voor een netwerkmaatregel via de executor uitvoeren.",
   "opmerking": "Connector-items en events van het netwerkdomein, image en rooktest groen op de bouwmachine. NIET GEVALIDEERD: de Hub op de NAS herkent dezelfde host (I11-11-05); melding bij echte uitval (I12-12-06). Eerder vastgelegd: Bevindingen en voorstellen getest tegen simulators en de echte Hub-code (interop). NIET GEVALIDEERD: echte apparaten en echte uitvoering via de executor op de NAS.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-12-08"
+  "bijgewerkt": "2026-12-10"
  },
  {
   "id": "B11-001",
@@ -264,10 +264,10 @@
   "status": "Bezig",
   "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account)",
   "bewijs": "S-P5-34: apps/api/tests/integration/test_b10_vpn_tunnel.py::test_key_expiring_within_threshold_emits_one_event_and_is_not_healthy; ::test_tunnel_gone_is_down_with_event_once",
-  "blokkade": "Met de echte tunnel en het account de uitval- en verloopmelding op de NAS verifiëren.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (account): Met de echte tunnel en het account de uitval- en verloopmelding op de NAS verifiëren.",
   "opmerking": "VPN- en tunnelstatus getest tegen simulators. NIET GEVALIDEERD: echt Tailscale-account, echte Cloudflare-tunnel, de proef 'beheerconsole niet bereikbaar zonder VPN' (I21-21-02) op het echte netwerk.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-12-08"
+  "bijgewerkt": "2026-12-10"
  },
  {
   "id": "EX16",
@@ -503,11 +503,11 @@
   "id": "C1.3-HCH-14",
   "status": "Bezig",
   "validatie": "Unit-getest",
-  "bewijs": "apps/api/tests/unit/test_contract_docs.py controleert de contractstand. PLATFORM_CONTRACTEN.md heeft SHA-256 5dbb601184f58d9f3af0cd76b1b23f516454768ec17ca70b26cfc00ee6631102 (aanvulling M2). Daarvoor e3a8f6cdd11e6460708fdfae5fd6c44da05f62a8670bfebce951824d6aa46c0a (M1 en M3). Eerder bewijs: commit 754b4e4, 8a2f41c; apps/api/tests/unit/test_contract_docs.py::test_contract_copy_is_byte_equal_to_the_source; ::test_provenance_file_pins_the_same_commit_and_hashes; ::test_drift_tool_detects_a_local_change; ::test_evidence_follows_section_11; ::test_niet_gevalideerd_in_blokkade_staat_ook_in_validatie; GitHub Actions ci-run 42784902419 (commit 33148a8): python, statuspagina-ui en image geslaagd",
+  "bewijs": "apps/api/tests/unit/test_contract_docs.py controleert de contractstand. Contract 1.4 (G-35, 2026-12-10): PLATFORM_CONTRACTEN.md heeft SHA-256 bdf7c0db1427988625d4f89861c96d92918142ce022102139a6945adb8f96c38 en CONTRACT_1.4_CONFORMITEIT.md 416fc2f6312eaa34c5e5d06d9ea2a0ff22ac92cb47759d4d5a35c3f20377bd22, bron ai-server-manager@59e30bf8adae4b8fb97fca3d98ae234c9efb7a0d (CONTRACT_HERKOMST.json). Daarvoor 5dbb601184f58d9f3af0cd76b1b23f516454768ec17ca70b26cfc00ee6631102 (aanvulling M2). Daarvoor e3a8f6cdd11e6460708fdfae5fd6c44da05f62a8670bfebce951824d6aa46c0a (M1 en M3). Eerder bewijs: commit 754b4e4, 8a2f41c; apps/api/tests/unit/test_contract_docs.py::test_contract_copy_is_byte_equal_to_the_source; ::test_provenance_file_pins_the_same_commit_and_hashes; ::test_drift_tool_detects_a_local_change; ::test_evidence_follows_section_11; ::test_niet_gevalideerd_in_blokkade_staat_ook_in_validatie; GitHub Actions ci-run 42784902419 (commit 33148a8): python, statuspagina-ui en image geslaagd",
   "blokkade": "",
   "opmerking": "Contract 1.3, aanvulling M2. Bron ai-server-manager@d392f5277490ba391c346b4b72e7f7a6d9546bc0. Daarvoor aanvulling M1 en M3, bron ai-server-manager@bc1746e88e7b742fa8dae270ef94c34cbbc3fc4a. De bouw en de acceptatie van uitvoerbare appplannen volgen afzonderlijk. Eerdere stand: Herstel-12: byte-gelijke kopieën op ai-server-manager@7ebed6523dcb643b4f3c8510bda46c918a49ea14. De platformtekst bevat nu catalogusbeschikbaarheid (M3) in §4.4. De twee conformiteitslijsten zijn bytegelijk aan hun eerdere kopieën. De documenttest vergelijkt de actuele lokale bron en make contract-drift controleert de nieuwe pin online. Het eerdere CI-bewijs hoort bij de toenmalige contractkopie.",
   "repo": "home-control-hub",
-  "bijgewerkt": "2026-11-21"
+  "bijgewerkt": "2026-12-10"
  },
  {
   "id": "C1.3-HCH-15",
